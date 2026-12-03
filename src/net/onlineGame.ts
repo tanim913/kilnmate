@@ -121,6 +121,7 @@ async function fetchPlayers(row: GameRow): Promise<{ w: PlayerInfo; b: PlayerInf
 }
 
 let channel: RealtimeChannel | null = null;
+let chatChannel: RealtimeChannel | null = null;
 let flagTimer = 0;
 let verifying = false;
 
@@ -253,11 +254,6 @@ function subscribe(id: string): void {
         pushChat({ by: 'system', text: `${p.by === 'w' ? 'White' : 'Black'} offers a ${p.kind}.`, at: Date.now() });
       } else if (p.declined) pushChat({ by: 'system', text: `${p.kind[0].toUpperCase()}${p.kind.slice(1)} offer declined.`, at: Date.now() });
     })
-    .on('broadcast', { event: 'chat' }, ({ payload }) => {
-      const p = payload as { by: Color; text: string };
-      if (chatMuted.value && p.by !== online.value?.me) return;
-      pushChat({ by: p.by, text: String(p.text).slice(0, 140), at: Date.now() });
-    })
     .on('presence', { event: 'sync' }, () => {
       const s = online.value;
       if (!s || !s.me || !channel) return;
@@ -273,6 +269,19 @@ function subscribe(id: string): void {
         online.value = online.value ? { ...online.value, error: 'Connection trouble. Reconnecting…' } : null;
       }
     });
+  // Player chat lives on its own topic that only the two players can read or write.
+  if (online.value?.me) {
+    chatChannel = supabase.channel(`chat:${id}`, { config: { private: true } });
+    chatChannel
+      .on('broadcast', { event: 'chat' }, ({ payload }) => {
+        const p = payload as { by: Color; text: string };
+        // Own messages are not echoed back, so anything claiming to be from us is forged.
+        if ((p.by !== 'w' && p.by !== 'b') || p.by === online.value?.me) return;
+        if (chatMuted.value && p.by !== online.value?.me) return;
+        pushChat({ by: p.by, text: String(p.text).slice(0, 140), at: Date.now() });
+      })
+      .subscribe();
+  }
 }
 
 function onlineDriver(gameId: string, me: Color | null): GameDriver {
@@ -284,14 +293,18 @@ function onlineDriver(gameId: string, me: Color | null): GameDriver {
     onUserMove: (rec) => {
       const lagStart = performance.now();
       void supabase!
-        .rpc('play_move', { p_game: gameId, p_ply: rec.ply, p_uci: rec.uci })
+        .rpc('play_move', { p_game: gameId, p_ply: rec.ply, p_uci: rec.uci, p_fen: rec.fenAfter })
         .then(({ data, error }) => {
           if (error) {
             toast(`Move rejected: ${error.message}`, 'error');
             void resync();
             return;
           }
-          const r = data as { white_ms: number; black_ms: number; turn_started_at: string; server_now: string };
+          const r = data as { white_ms: number; black_ms: number; turn_started_at: string; server_now: string; flagged?: boolean };
+          if (r.flagged) {
+            void resync();
+            return;
+          }
           const rtt = performance.now() - lagStart;
           skew = Date.parse(r.server_now) - Date.now() + rtt / 2;
           patchRow({ ply: rec.ply, white_ms: r.white_ms, black_ms: r.black_ms, turn_started_at: r.turn_started_at, draw_offer: null, takeback_offer: null });
@@ -303,7 +316,9 @@ function onlineDriver(gameId: string, me: Color | null): GameDriver {
     detach: () => {
       window.clearInterval(flagTimer);
       if (channel && supabase) void supabase.removeChannel(channel);
+      if (chatChannel && supabase) void supabase.removeChannel(chatChannel);
       channel = null;
+      chatChannel = null;
     },
   };
 }
@@ -375,10 +390,10 @@ export const onlineActions = {
   },
   sendChat: (text: string) => {
     const s = online.value;
-    if (!s?.me || !channel) return;
+    if (!s?.me || !chatChannel) return;
     const clean = text.trim().slice(0, 140);
     if (!clean) return;
-    void channel.send({ type: 'broadcast', event: 'chat', payload: { by: s.me, text: clean } });
+    void chatChannel.send({ type: 'broadcast', event: 'chat', payload: { by: s.me, text: clean } });
     pushChat({ by: s.me, text: clean, at: Date.now() });
   },
   toggleMute: () => {
