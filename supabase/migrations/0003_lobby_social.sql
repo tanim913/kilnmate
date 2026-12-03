@@ -134,8 +134,8 @@ begin
   if (select count(*) from public.challenges where creator_id = auth.uid() and status = 'open' and created_at > now() - interval '1 hour') >= 10 then
     raise exception 'too many open challenges';
   end if;
-  code := lower(substr(replace(encode(gen_random_bytes(9), 'base64'), '/', 'x'), 1, 10));
-  code := regexp_replace(code, '[^a-z0-9]', 'k', 'g');
+  -- gen_random_uuid() is core (strong random) and needs no extension schema on the search_path.
+  code := substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
   insert into public.challenges (code, creator_id, initial_s, increment_s, days, rated, color)
   values (code, auth.uid(), p_initial, p_increment, p_days, p_rated, p_color);
   return code;

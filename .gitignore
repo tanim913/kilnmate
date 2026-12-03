@@ -8,3 +8,4 @@ dist/
 supabase/.temp/
 scripts/.loadtest-*.json
 public/engine/
+.impeccable/hook.cache.json
