@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual Chess — Interactive 3D WebGL &amp; GLSL Chess</title>
+    <link rel="preload" href="/rive/rive.wasm" as="fetch" crossorigin />
+    <link rel="preload" href="/rive/switch_event_example.riv" as="fetch" crossorigin />
+  </head>
+  <body>
+    <div id="app" class="stage-root">
+      <div id="webgl-mount" class="webgl-mount" aria-label="Interactive 3D chessboard"></div>
+
+      <header class="top-chrome">
+        <div class="brand-cluster">
+          <h1 class="brand-title">VISUAL CHESS</h1>
+          <div class="atmosphere-pill" id="atmosphere-pill" aria-live="polite">
+            <span class="lottie-beacon" id="lottie-beacon" aria-hidden="true"></span>
+            <span id="atmosphere-label">Blue Hour · 20:40</span>
+          </div>
+          <div class="turn-status-pill" id="turn-status-pill" aria-live="polite">
+            <span class="turn-swatch" id="turn-swatch"></span>
+            <span id="turn-label">White to move</span>
+            <span class="lottie-burst-slot" id="lottie-burst" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <nav class="camera-utility-bar" aria-label="Camera and match controls">
+          <div class="camera-presets" role="group" aria-label="Camera angles">
+            <button type="button" class="util-btn is-active" data-cam="studio">Studio</button>
+            <button type="button" class="util-btn" data-cam="top">Top</button>
+            <button type="button" class="util-btn" data-cam="black">Black</button>
+            <button type="button" class="util-btn" data-cam="low">Low</button>
+          </div>
+          <div class="match-actions" role="group" aria-label="Move actions">
+            <button type="button" class="util-btn icon-btn" id="btn-undo" title="Undo last move" aria-label="Undo last move"></button>
+            <button type="button" class="util-btn icon-btn" id="btn-reset" title="Reset match" aria-label="Reset match"></button>
+          </div>
+        </nav>
+      </header>
+
+      <div class="player-capture-strip player-capture-black" id="captured-by-black" aria-label="White pieces captured by Black"></div>
+      <div class="player-capture-strip player-capture-white" id="captured-by-white" aria-label="Black pieces captured by White"></div>
+
+      <aside class="lore-whisper" id="lore-whisper" aria-live="polite" hidden>
+        <span class="lore-piece-name" id="lore-piece-name"></span>
+        <span class="lore-piece-text" id="lore-piece-text"></span>
+      </aside>
+
+      <footer class="bottom-rail" aria-label="Atmosphere, match telemetry, and CMS controls">
+        <div class="rail-section rail-atmospheres" id="theme-quick-bar" role="group" aria-label="CMS atmosphere presets"></div>
+
+        <div class="rail-divider" aria-hidden="true"></div>
+
+        <div class="rail-section rail-notation" id="notation-strip" aria-label="Recent move notation">
+          <span class="notation-empty">Start play · Click any White piece</span>
+        </div>
+
+        <div class="rail-divider" aria-hidden="true"></div>
+
+        <div class="rail-section rail-mode">
+          <div class="rive-mode-wrap" id="rive-mode-wrap" data-ready="false" title="Rive State Machine mode switch">
+            <canvas id="rive-mode-canvas" width="104" height="56" aria-hidden="true"></canvas>
+          </div>
+          <div class="mode-toggle" role="group" aria-label="Opponent mode">
+            <button type="button" class="mode-btn is-active" id="btn-mode-ai">vs AI</button>
+            <button type="button" class="mode-btn" id="btn-mode-local">2P</button>
+          </div>
+          <button type="button" class="diff-btn" id="btn-difficulty" title="Cycle AI depth">Lv.2</button>
+        </div>
+
+        <div class="rail-divider" aria-hidden="true"></div>
+
+        <div class="rail-section rail-cms">
+          <button type="button" class="cms-trigger-btn" id="btn-open-cms">
+            <span id="cms-trigger-label">CMS Studio</span>
+          </button>
+        </div>
+      </footer>
+
+      <div class="promotion-overlay" id="promotion-overlay" hidden role="dialog" aria-modal="true" aria-label="Choose promotion piece">
+        <div class="promotion-panel">
+          <p class="promotion-title">Promote Pawn</p>
+          <div class="promotion-choices" id="promotion-choices">
+            <button type="button" class="promo-btn" data-piece="q">Queen</button>
+            <button type="button" class="promo-btn" data-piece="r">Rook</button>
+            <button type="button" class="promo-btn" data-piece="b">Bishop</button>
+            <button type="button" class="promo-btn" data-piece="n">Knight</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="cms-drawer" id="cms-drawer" hidden aria-label="Headless CMS Studio">
+        <div class="cms-drawer-header">
+          <div>
+            <h2 class="cms-drawer-title">Headless CMS Studio</h2>
+            <p class="cms-api-status" id="cms-api-status">Connecting to /api/cms…</p>
+          </div>
+          <button type="button" class="util-btn icon-btn" id="btn-close-cms" aria-label="Close CMS Studio"></button>
+        </div>
+
+        <div class="cms-tabs" role="tablist" aria-label="CMS Collections">
+          <button type="button" class="cms-tab is-active" role="tab" aria-selected="true" data-tab="themes">Themes</button>
+          <button type="button" class="cms-tab" role="tab" aria-selected="false" data-tab="shaderPresets">GLSL Shaders</button>
+          <button type="button" class="cms-tab" role="tab" aria-selected="false" data-tab="scenarios">Scenarios</button>
+          <button type="button" class="cms-tab" role="tab" aria-selected="false" data-tab="pieceLore">Lore &amp; API</button>
+        </div>
+
+        <div class="cms-drawer-body" id="cms-drawer-body"></div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

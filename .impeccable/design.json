@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T19:56:35Z",
+  "title": "Design System: Visual Chess",
+  "extensions": {
+    "colorMeta": {
+      "amber-transit": {
+        "role": "primary",
+        "displayName": "Amber Transit",
+        "canonical": "#f09c38",
+        "tonalRamp": [
+          "oklch(22% 0.045 65)",
+          "oklch(34% 0.085 65)",
+          "oklch(46% 0.125 65)",
+          "oklch(58% 0.155 65)",
+          "oklch(70% 0.165 65)",
+          "oklch(76% 0.155 65)",
+          "oklch(86% 0.095 72)",
+          "oklch(95% 0.032 78)"
+        ]
+      },
+      "amber-ink": {
+        "role": "primary",
+        "displayName": "Amber Ink",
+        "canonical": "#0d121d",
+        "tonalRamp": [
+          "oklch(14% 0.022 258)",
+          "oklch(20% 0.026 258)",
+          "oklch(30% 0.030 258)",
+          "oklch(42% 0.030 258)",
+          "oklch(56% 0.028 258)",
+          "oklch(70% 0.024 258)",
+          "oklch(84% 0.016 258)",
+          "oklch(94% 0.008 258)"
+        ]
+      },
+      "cobalt-key-light": {
+        "role": "primary",
+        "displayName": "Cobalt Key Light",
+        "canonical": "#7ea8f8",
+        "tonalRamp": [
+          "oklch(20% 0.050 262)",
+          "oklch(32% 0.085 262)",
+          "oklch(45% 0.120 262)",
+          "oklch(58% 0.145 262)",
+          "oklch(72% 0.145 262)",
+          "oklch(80% 0.110 262)",
+          "oklch(88% 0.065 262)",
+          "oklch(96% 0.022 262)"
+        ]
+      },
+      "kiln-ember": {
+        "role": "secondary",
+        "displayName": "Kiln Ember",
+        "canonical": "#d45d31",
+        "tonalRamp": [
+          "oklch(22% 0.055 38)",
+          "oklch(34% 0.100 38)",
+          "oklch(46% 0.135 38)",
+          "oklch(58% 0.155 38)",
+          "oklch(65% 0.155 38)",
+          "oklch(76% 0.120 40)",
+          "oklch(86% 0.070 44)",
+          "oklch(95% 0.025 48)"
+        ]
+      },
+      "kiln-celadon": {
+        "role": "secondary",
+        "displayName": "Kiln Celadon",
+        "canonical": "#a9c5b4",
+        "tonalRamp": [
+          "oklch(20% 0.022 158)",
+          "oklch(32% 0.032 158)",
+          "oklch(45% 0.042 158)",
+          "oklch(58% 0.046 158)",
+          "oklch(70% 0.046 158)",
+          "oklch(80% 0.040 158)",
+          "oklch(88% 0.028 158)",
+          "oklch(95% 0.012 158)"
+        ]
+      },
+      "kiln-key-warm": {
+        "role": "secondary",
+        "displayName": "Kiln Key Warm",
+        "canonical": "#ffb978",
+        "tonalRamp": [
+          "oklch(22% 0.040 62)",
+          "oklch(34% 0.070 62)",
+          "oklch(48% 0.100 62)",
+          "oklch(62% 0.120 62)",
+          "oklch(76% 0.125 62)",
+          "oklch(84% 0.105 64)",
+          "oklch(90% 0.068 68)",
+          "oklch(96% 0.025 72)"
+        ]
+      },
+      "charred-cedar": {
+        "role": "secondary",
+        "displayName": "Charred Cedar",
+        "canonical": "#1a1715",
+        "tonalRamp": [
+          "oklch(15% 0.008 48)",
+          "oklch(22% 0.010 48)",
+          "oklch(32% 0.012 48)",
+          "oklch(45% 0.012 48)",
+          "oklch(58% 0.010 48)",
+          "oklch(72% 0.008 48)",
+          "oklch(84% 0.006 48)",
+          "oklch(94% 0.003 48)"
+        ]
+      },
+      "check-crimson": {
+        "role": "tertiary",
+        "displayName": "Check Crimson",
+        "canonical": "#e25343",
+        "tonalRamp": [
+          "oklch(22% 0.065 26)",
+          "oklch(34% 0.115 26)",
+          "oklch(46% 0.155 26)",
+          "oklch(58% 0.185 26)",
+          "oklch(64% 0.185 26)",
+          "oklch(76% 0.130 26)",
+          "oklch(86% 0.075 26)",
+          "oklch(95% 0.025 26)"
+        ]
+      },
+      "cobalt-obsidian": {
+        "role": "neutral",
+        "displayName": "Cobalt Obsidian",
+        "canonical": "#0c1324",
+        "tonalRamp": [
+          "oklch(14% 0.032 260)",
+          "oklch(20% 0.042 260)",
+          "oklch(30% 0.048 260)",
+          "oklch(44% 0.046 260)",
+          "oklch(58% 0.040 260)",
+          "oklch(72% 0.030 260)",
+          "oklch(85% 0.018 260)",
+          "oklch(95% 0.008 260)"
+        ]
+      },
+      "surface-rail": {
+        "role": "neutral",
+        "displayName": "Surface Rail",
+        "canonical": "rgba(11, 17, 32, 0.86)",
+        "tonalRamp": [
+          "oklch(14% 0.030 260)",
+          "oklch(20% 0.038 260)",
+          "oklch(30% 0.042 260)",
+          "oklch(44% 0.040 260)",
+          "oklch(58% 0.035 260)",
+          "oklch(72% 0.025 260)",
+          "oklch(85% 0.015 260)",
+          "oklch(95% 0.006 260)"
+        ]
+      },
+      "surface-elevated": {
+        "role": "neutral",
+        "displayName": "Surface Elevated",
+        "canonical": "#111a2e",
+        "tonalRamp": [
+          "oklch(16% 0.035 260)",
+          "oklch(22% 0.044 260)",
+          "oklch(33% 0.048 260)",
+          "oklch(46% 0.046 260)",
+          "oklch(60% 0.040 260)",
+          "oklch(74% 0.030 260)",
+          "oklch(86% 0.018 260)",
+          "oklch(95% 0.008 260)"
+        ]
+      },
+      "surface-drawer": {
+        "role": "neutral",
+        "displayName": "Surface Drawer",
+        "canonical": "rgba(12, 18, 34, 0.96)",
+        "tonalRamp": [
+          "oklch(15% 0.034 260)",
+          "oklch(21% 0.042 260)",
+          "oklch(31% 0.046 260)",
+          "oklch(45% 0.044 260)",
+          "oklch(59% 0.038 260)",
+          "oklch(73% 0.028 260)",
+          "oklch(85% 0.016 260)",
+          "oklch(95% 0.007 260)"
+        ]
+      },
+      "hairline-mist": {
+        "role": "neutral",
+        "displayName": "Hairline Mist",
+        "canonical": "rgba(203, 214, 230, 0.16)",
+        "tonalRamp": [
+          "oklch(18% 0.012 252)",
+          "oklch(28% 0.016 252)",
+          "oklch(40% 0.018 252)",
+          "oklch(54% 0.020 252)",
+          "oklch(68% 0.020 252)",
+          "oklch(80% 0.018 252)",
+          "oklch(88% 0.014 252)",
+          "oklch(96% 0.006 252)"
+        ]
+      },
+      "silver-ivory": {
+        "role": "neutral",
+        "displayName": "Silver Ivory",
+        "canonical": "#cbd6e6",
+        "tonalRamp": [
+          "oklch(18% 0.015 252)",
+          "oklch(30% 0.018 252)",
+          "oklch(44% 0.020 252)",
+          "oklch(58% 0.022 252)",
+          "oklch(72% 0.022 252)",
+          "oklch(83% 0.020 252)",
+          "oklch(90% 0.014 252)",
+          "oklch(96% 0.006 252)"
+        ]
+      },
+      "slate-mist": {
+        "role": "neutral",
+        "displayName": "Slate Mist",
+        "canonical": "#98abc4",
+        "tonalRamp": [
+          "oklch(18% 0.020 252)",
+          "oklch(30% 0.026 252)",
+          "oklch(44% 0.032 252)",
+          "oklch(58% 0.035 252)",
+          "oklch(70% 0.036 252)",
+          "oklch(80% 0.028 252)",
+          "oklch(88% 0.018 252)",
+          "oklch(95% 0.008 252)"
+        ]
+      },
+      "light-slate-tile": {
+        "role": "neutral",
+        "displayName": "Light Slate Tile",
+        "canonical": "#354b6e",
+        "tonalRamp": [
+          "oklch(18% 0.035 258)",
+          "oklch(28% 0.050 258)",
+          "oklch(40% 0.062 258)",
+          "oklch(52% 0.060 258)",
+          "oklch(64% 0.052 258)",
+          "oklch(76% 0.040 258)",
+          "oklch(86% 0.024 258)",
+          "oklch(95% 0.010 258)"
+        ]
+      },
+      "dark-slate-tile": {
+        "role": "neutral",
+        "displayName": "Dark Slate Tile",
+        "canonical": "#121a2d",
+        "tonalRamp": [
+          "oklch(15% 0.030 260)",
+          "oklch(22% 0.040 260)",
+          "oklch(32% 0.045 260)",
+          "oklch(45% 0.042 260)",
+          "oklch(58% 0.036 260)",
+          "oklch(72% 0.026 260)",
+          "oklch(84% 0.016 260)",
+          "oklch(94% 0.007 260)"
+        ]
+      },
+      "porcelain-ivory": {
+        "role": "neutral",
+        "displayName": "Porcelain Ivory",
+        "canonical": "#d7e0ec",
+        "tonalRamp": [
+          "oklch(18% 0.012 252)",
+          "oklch(30% 0.015 252)",
+          "oklch(44% 0.018 252)",
+          "oklch(58% 0.018 252)",
+          "oklch(72% 0.018 252)",
+          "oklch(84% 0.016 252)",
+          "oklch(90% 0.012 252)",
+          "oklch(97% 0.005 252)"
+        ]
+      },
+      "basalt-charcoal": {
+        "role": "neutral",
+        "displayName": "Basalt Charcoal",
+        "canonical": "#1b1f27",
+        "tonalRamp": [
+          "oklch(16% 0.012 256)",
+          "oklch(23% 0.015 256)",
+          "oklch(34% 0.016 256)",
+          "oklch(46% 0.015 256)",
+          "oklch(60% 0.012 256)",
+          "oklch(73% 0.010 256)",
+          "oklch(85% 0.007 256)",
+          "oklch(95% 0.003 256)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Top-left VISUAL CHESS stage wordmark only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "CMS Studio drawer header and Promote Pawn modal title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "CMS collection item titles across Themes, GLSL Shaders, Scenarios, and Lore."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "UI controls, theme chips, descriptions, and transient piece lore whispers."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase CMS section headings and utility labels."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Tabular algebraic move pairs, AI depth, CMS tags, uniform readouts, API endpoints, and 3D board coordinates."
+      }
+    },
+    "shadows": [
+      {
+        "name": "title-legibility",
+        "value": "0 2px 16px rgba(0, 0, 0, 0.55)",
+        "purpose": "Text shadow keeping the condensed Oswald stage title crisp over bright WebGL caustics."
+      },
+      {
+        "name": "rail-float",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.45)",
+        "purpose": "Ambient elevation beneath the anchored bottom telemetry rail."
+      },
+      {
+        "name": "drawer-overlay",
+        "value": "-8px 18px 48px rgba(0, 0, 0, 0.62)",
+        "purpose": "Lateral separation for the Headless CMS Studio slide-over drawer."
+      },
+      {
+        "name": "modal-elevation",
+        "value": "0 20px 50px rgba(0, 0, 0, 0.65)",
+        "purpose": "Deep elevation for the centered Promote Pawn modal panel."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ui-state-transition",
+        "value": "140ms ease",
+        "purpose": "Color, background, and border transitions on utility buttons, theme chips, and CMS cards."
+      },
+      {
+        "name": "cms-trigger-transition",
+        "value": "150ms ease",
+        "purpose": "Amber fill inversion on the CMS Studio trigger button."
+      },
+      {
+        "name": "shader-world-morph",
+        "value": "lerp(dt * 4.5)",
+        "purpose": "Smooth interpolation of uShaderMode between Rain Nocturne (0.0) and Kiln Cedar (1.0)."
+      },
+      {
+        "name": "piece-move-arc",
+        "value": "ease-out-cubic (dt * 3.8) + sin(p * PI) * 0.65",
+        "purpose": "Parabolic 3D piece displacement arc across board squares."
+      },
+      {
+        "name": "tile-uniform-lerp",
+        "value": "lerp(dt * 12)",
+        "purpose": "Responsive fade of selection, legal-move, capture, check, and hover tile shaders."
+      },
+      {
+        "name": "camera-preset-glide",
+        "value": "lerp(dt * 5.0)",
+        "purpose": "Smooth camera position and OrbitControls target transitions across Studio/Top/Black/Low."
+      },
+      {
+        "name": "rive-mode-switch",
+        "value": "Main State Machine (/rive/switch_event_example.riv)",
+        "purpose": "Bidirectional WASM state machine toggle synced with vs AI / 2P match mode."
+      },
+      {
+        "name": "lottie-turn-beacon",
+        "value": "60fps 120f loop (0.95x idle / 1.65x thinking / 2.2x check)",
+        "purpose": "Dashed amber ring pulse inside the atmosphere status pill."
+      },
+      {
+        "name": "lottie-capture-burst",
+        "value": "60fps 45f one-shot",
+        "purpose": "Shockwave ring burst anchored to the turn status pill on captures, check, and checkmate."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-stage",
+        "value": "max-width: 920px",
+        "purpose": "Stacks top chrome, wraps bottom rail with full-width notation row, hides vertical dividers and lore whisper."
+      },
+      {
+        "name": "portrait-webgl-fov",
+        "value": "aspect < 1.0 (distance scale at aspect < 0.85)",
+        "purpose": "Expands vertical camera FOV up to 72deg and zooms out up to 1.55x so all 8 board files stay framed."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "CMS Studio Trigger",
+      "kind": "button",
+      "refersTo": "button-cms-trigger",
+      "description": "Amber-framed trigger on the bottom rail that opens the Headless CMS Studio slide-over drawer.",
+      "html": "<button type=\"button\" class=\"ds-cms-trigger\">CMS Studio</button>",
+      "css": ".ds-cms-trigger { appearance: none; border: 1px solid var(--accent, #f09c38); background: rgba(240, 156, 56, 0.12); color: var(--accent, #f09c38); padding: 6px 14px; border-radius: 4px; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; } .ds-cms-trigger:hover { background: var(--accent, #f09c38); color: #0d121d; } .ds-cms-trigger:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
+    },
+    {
+      "name": "Primary & Secondary CMS Buttons",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Publish and clone action buttons used inside CMS Studio collection forms.",
+      "html": "<div style=\"display:flex;gap:8px\"><button type=\"button\" class=\"ds-cms-primary\">Publish Theme to CMS</button><button type=\"button\" class=\"ds-cms-secondary\">Save as New Preset</button></div>",
+      "css": ".ds-cms-primary, .ds-cms-secondary { appearance: none; border-radius: 4px; padding: 7px 12px; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: opacity 140ms ease, border-color 140ms ease; } .ds-cms-primary { border: 1px solid var(--accent, #f09c38); background: var(--accent, #f09c38); color: #0d121d; } .ds-cms-primary:hover { opacity: 0.9; } .ds-cms-secondary { border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(255, 255, 255, 0.05); color: #cbd6e6; } .ds-cms-secondary:hover { border-color: rgba(203, 214, 230, 0.38); } .ds-cms-primary:focus-visible, .ds-cms-secondary:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
+    },
+    {
+      "name": "Camera & Match Utility Bar",
+      "kind": "nav",
+      "refersTo": "button-utility",
+      "description": "Top-right segmented camera preset selector paired with Lucide SVG undo and reset icon buttons.",
+      "html": "<div class=\"ds-utility-wrap\"><div class=\"ds-camera-group\"><button type=\"button\" class=\"ds-util-btn is-active\">Studio</button><button type=\"button\" class=\"ds-util-btn\">Top</button><button type=\"button\" class=\"ds-util-btn\">Black</button><button type=\"button\" class=\"ds-util-btn\">Low</button></div><div class=\"ds-camera-group\"><button type=\"button\" class=\"ds-util-btn ds-icon-btn\" aria-label=\"Undo last move\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/></svg></button><button type=\"button\" class=\"ds-util-btn ds-icon-btn\" aria-label=\"Reset match\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg></button></div></div>",
+      "css": ".ds-utility-wrap { display: inline-flex; align-items: center; gap: 10px; } .ds-camera-group { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 6px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(11, 17, 32, 0.86); } .ds-util-btn { appearance: none; border: none; background: transparent; color: #98abc4; padding: 5px 10px; border-radius: 4px; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: color 140ms ease, background-color 140ms ease; } .ds-util-btn:hover { color: #cbd6e6; background: rgba(255, 255, 255, 0.06); } .ds-util-btn.is-active { color: #0d121d; background: var(--accent, #f09c38); font-weight: 600; } .ds-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; } .ds-util-btn:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
+    },
+    {
+      "name": "Atmosphere & Turn Status Pills",
+      "kind": "chip",
+      "refersTo": "pill-status",
+      "description": "Full-pill telemetry readouts displaying active time/atmosphere and current chess turn or check state.",
+      "html": "<div style=\"display:flex;gap:10px;flex-wrap:wrap\"><div class=\"ds-status-pill\"><span class=\"ds-beacon-dot\"></span><span>Blue Hour · 20:40</span></div><div class=\"ds-status-pill\"><span class=\"ds-turn-swatch\"></span><span>White to move</span></div><div class=\"ds-status-pill is-check\"><span class=\"ds-turn-swatch is-black\"></span><span>Black in Check</span></div></div>",
+      "css": ".ds-status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(11, 17, 32, 0.86); color: #cbd6e6; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.82rem; font-weight: 500; letter-spacing: 0.01em; } .ds-status-pill.is-check { border-color: #e25343; } .ds-beacon-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px dashed var(--accent, #f09c38); box-shadow: inset 0 0 0 2px rgba(240, 156, 56, 0.35); } .ds-turn-swatch { width: 10px; height: 10px; border-radius: 50%; background: #e6edf7; border: 1px solid rgba(255, 255, 255, 0.4); } .ds-turn-swatch.is-black { background: #1b2230; border-color: var(--accent, #f09c38); }"
+    },
+    {
+      "name": "Bottom Telemetry Rail",
+      "kind": "nav",
+      "refersTo": "rail-bottom",
+      "description": "Anchored bottom stage bar combining CMS atmosphere chips, tabular algebraic notation, AI/2P mode toggle, and CMS trigger.",
+      "html": "<div class=\"ds-bottom-rail\"><div class=\"ds-rail-group\"><button type=\"button\" class=\"ds-theme-chip\">Dawn</button><button type=\"button\" class=\"ds-theme-chip is-active\">Blue Hour</button><button type=\"button\" class=\"ds-theme-chip\">Kiln</button></div><div class=\"ds-rail-divider\"></div><div class=\"ds-notation\">1. e4 c5 &nbsp; 2. Nf3 d6</div><div class=\"ds-rail-divider\"></div><div class=\"ds-rail-group\"><div class=\"ds-mode-toggle\"><button type=\"button\" class=\"ds-mode-btn is-active\">vs AI</button><button type=\"button\" class=\"ds-mode-btn\">2P</button></div><button type=\"button\" class=\"ds-diff-btn\">Lv.2</button></div></div>",
+      "css": ".ds-bottom-rail { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(11, 17, 32, 0.86); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); color: #cbd6e6; font-family: \"Hanken Grotesk\", sans-serif; } .ds-rail-group { display: flex; align-items: center; gap: 6px; } .ds-rail-divider { width: 1px; height: 22px; background: rgba(203, 214, 230, 0.16); } .ds-theme-chip { appearance: none; border: none; background: transparent; color: #98abc4; padding: 5px 9px; border-radius: 4px; font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: color 140ms ease, background-color 140ms ease; } .ds-theme-chip:hover { color: #cbd6e6; background: rgba(255, 255, 255, 0.06); } .ds-theme-chip.is-active { color: var(--accent, #f09c38); font-weight: 600; background: rgba(240, 156, 56, 0.12); } .ds-notation { font-family: \"Fragment Mono\", monospace; font-size: 0.82rem; font-variant-numeric: tabular-nums; color: #cbd6e6; white-space: nowrap; } .ds-mode-toggle { display: inline-flex; border: 1px solid rgba(203, 214, 230, 0.16); border-radius: 4px; overflow: hidden; } .ds-mode-btn, .ds-diff-btn { appearance: none; border: none; background: transparent; color: #98abc4; padding: 5px 10px; font-size: 0.8rem; font-weight: 500; cursor: pointer; } .ds-mode-btn.is-active { background: rgba(255, 255, 255, 0.12); color: #cbd6e6; font-weight: 600; } .ds-diff-btn { border: 1px solid rgba(203, 214, 230, 0.16); border-radius: 4px; font-family: \"Fragment Mono\", monospace; font-variant-numeric: tabular-nums; } .ds-diff-btn:hover { border-color: var(--accent, #f09c38); color: #cbd6e6; } .ds-theme-chip:focus-visible, .ds-mode-btn:focus-visible, .ds-diff-btn:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
+    },
+    {
+      "name": "CMS Collection Card",
+      "kind": "card",
+      "refersTo": "card-cms-item",
+      "description": "Selectable theme, shader preset, or scenario card inside the CMS Studio drawer with material swatches.",
+      "html": "<button type=\"button\" class=\"ds-cms-card is-active\"><div class=\"ds-cms-card-row\"><span class=\"ds-cms-card-title\">Blue-Hour Caustics Nocturne</span><span class=\"ds-swatches\"><span class=\"ds-swatch\" style=\"background:#0c1324\"></span><span class=\"ds-swatch\" style=\"background:#354b6e\"></span><span class=\"ds-swatch\" style=\"background:#d7e0ec\"></span><span class=\"ds-swatch\" style=\"background:#f09c38\"></span></span></div><span class=\"ds-cms-card-desc\">Wet obsidian slate over cobalt rain-caustic ripples and amber transit reflections.</span></button>",
+      "css": ".ds-cms-card { appearance: none; text-align: left; width: 100%; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(255, 255, 255, 0.03); border-radius: 4px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: border-color 140ms ease, background-color 140ms ease; font-family: \"Hanken Grotesk\", sans-serif; } .ds-cms-card:hover { border-color: rgba(203, 214, 230, 0.38); } .ds-cms-card.is-active { border-color: var(--accent, #f09c38); background: rgba(240, 156, 56, 0.1); } .ds-cms-card:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; } .ds-cms-card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-cms-card-title { font-weight: 600; color: #cbd6e6; font-size: 0.88rem; } .ds-cms-card-desc { font-size: 0.78rem; color: #98abc4; line-height: 1.45; } .ds-swatches { display: inline-flex; gap: 4px; } .ds-swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.22); }"
+    },
+    {
+      "name": "CMS Uniform Slider & Text Field",
+      "kind": "input",
+      "refersTo": "input-cms",
+      "description": "Live GLSL uniform slider with tabular readout paired with a recessed dark CMS scenario text input.",
+      "html": "<div class=\"ds-cms-form\"><div class=\"ds-field-row\"><label class=\"ds-field-label\"><span>Ripple Amplitude</span><span class=\"ds-field-val\">1.00</span></label><input class=\"ds-range\" type=\"range\" min=\"0\" max=\"2\" step=\"0.05\" value=\"1\" /></div><div class=\"ds-field-row\"><label class=\"ds-field-label\"><span>Scenario Title</span></label><input class=\"ds-input\" type=\"text\" placeholder=\"Midnight Tactical Study\" /></div></div>",
+      "css": ".ds-cms-form { display: flex; flex-direction: column; gap: 10px; font-family: \"Hanken Grotesk\", sans-serif; } .ds-field-row { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #98abc4; } .ds-field-val { font-family: \"Fragment Mono\", monospace; font-variant-numeric: tabular-nums; color: #cbd6e6; } .ds-input { width: 100%; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(203, 214, 230, 0.16); border-radius: 4px; padding: 7px 9px; font-size: 0.82rem; color: #cbd6e6; font-family: inherit; } .ds-input:focus-visible, .ds-range:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; } .ds-range { width: 100%; accent-color: var(--accent, #f09c38); }"
+    },
+    {
+      "name": "Headless CMS Studio Drawer Header & Tabs",
+      "kind": "custom",
+      "refersTo": "drawer-cms",
+      "description": "Signature slide-over panel header with condensed Oswald title, monospace API status, and 4-column collection tabs.",
+      "html": "<aside class=\"ds-cms-drawer\"><div class=\"ds-drawer-header\"><div><h2 class=\"ds-drawer-title\">Headless CMS Studio</h2><p class=\"ds-api-status\">Connected · /api/cms v1.1.0</p></div><button type=\"button\" class=\"ds-close-btn\" aria-label=\"Close CMS Studio\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div><div class=\"ds-cms-tabs\"><button type=\"button\" class=\"ds-cms-tab is-active\">Themes</button><button type=\"button\" class=\"ds-cms-tab\">GLSL Shaders</button><button type=\"button\" class=\"ds-cms-tab\">Scenarios</button><button type=\"button\" class=\"ds-cms-tab\">Lore &amp; API</button></div></aside>",
+      "css": ".ds-cms-drawer { width: min(410px, 100%); border-radius: 6px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(12, 18, 34, 0.96); box-shadow: -8px 18px 48px rgba(0, 0, 0, 0.62); color: #cbd6e6; overflow: hidden; font-family: \"Hanken Grotesk\", sans-serif; } .ds-drawer-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid rgba(203, 214, 230, 0.16); } .ds-drawer-title { margin: 0; font-family: \"Oswald\", sans-serif; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; line-height: 1.2; } .ds-api-status { margin: 2px 0 0; font-size: 0.76rem; font-family: \"Fragment Mono\", monospace; color: #98abc4; } .ds-close-btn { appearance: none; border: none; background: transparent; color: #98abc4; width: 30px; height: 28px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; } .ds-close-btn:hover { color: #cbd6e6; background: rgba(255, 255, 255, 0.06); } .ds-cms-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid rgba(203, 214, 230, 0.16); } .ds-cms-tab { appearance: none; border: none; border-bottom: 2px solid transparent; background: transparent; color: #98abc4; padding: 10px 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; } .ds-cms-tab:hover { color: #cbd6e6; } .ds-cms-tab.is-active { color: var(--accent, #f09c38); border-bottom-color: var(--accent, #f09c38); background: rgba(240, 156, 56, 0.07); } .ds-close-btn:focus-visible, .ds-cms-tab:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Wet Obsidian & Kiln Sanctuary",
+    "overview": "Visual Chess frames a full-bleed 3D WebGL stage (`100vw × 100vh`) where custom GLSL shaders turn the board and surrounding table into reactive nocturnal slate or kiln-fired ceramic. Its primary world, **Blue-Hour Caustics Nocturne**, bathes brushed obsidian tiles and glazed porcelain pieces in cobalt raindrop ripples, directional key light, and localized amber transit reflections. Through the live Headless CMS (`KilnCmsClient`), the same stage morphs smoothly into **Kiln Celadon & Charred Cedar** and three sibling atmospheres (`Dawn`, `Storm`, `Clear`), keeping every HUD surface razor-slim around the perimeter so the 3D match never surrenders center stage.\n\nHUD chrome rejects frosted glassmorphism (`backdrop-filter` is absent by design) and generic SaaS card stacks in favor of dense, high-alpha dark slate rails framed by crisp `1px` mist hairlines. Condensed architectural uppercase typography anchors spatial orientation, tabular monospace tracks algebraic move history and GLSL shader uniforms, and Rive (`Main State Machine` mode toggle) plus Lottie (`TurnBeacon` loop and `CaptureBurst` shockwave) reserve continuous motion strictly for live game telemetry.",
+    "keyCharacteristics": [
+      "Edge-to-edge Three.js WebGL stage (`ACESFilmicToneMapping`, `2048×2048` soft shadows, `FogExp2` horizon) occupying 100% of the viewport with perimeter-pinned HUD rails.",
+      "Dual-world GLSL material system: concentric rain-caustic water ripples and falling mist droplets (`uShaderMode = 0.0`) smoothly interpolating (`dt * 4.5`) into shou-sugi-ban cedar grain, thermal shimmer, and rising embers (`uShaderMode = 1.0`).",
+      "Porcelain and stoneware chess pieces augmented via `onBeforeCompile` with Voronoi ceramic glaze crazing (`cracklePattern`) and Fresnel rim separation (`uFresnelPower`).",
+      "Self-hosted variable and monospace typography (`Oswald`, `Hanken Grotesk`, `Fragment Mono`) paired with live-rebound CSS custom properties (`--bg-ground`, `--accent`) and opaque-leaning slate chrome."
+    ],
+    "rules": [
+      {
+        "name": "The Perimeter Amber Rule",
+        "body": "Warm amber (`--accent`) is reserved strictly for active state, legal-move telemetry, focus rings, and primary CMS triggers; passive chrome and board surfaces stay cool obsidian or charred cedar so every amber signal reads immediately.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-World Material Rule",
+        "body": "Switching CMS themes (`Blue Hour`, `Dawn`, `Storm`, `Clear`, `Kiln`) updates `--bg-ground` and `--accent` on `:root` simultaneously with 3D lighting, fog, and GLSL shader uniforms, keeping 2D controls and 3D materials locked to one atmosphere.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Every numeric readout that mutates during play or shader editing—move pairs, AI depth badges, and GLSL slider values—must render in `Fragment Mono` with `font-variant-numeric: tabular-nums` so numbers never jitter horizontally.",
+        "section": "typography"
+      },
+      {
+        "name": "The Center-Cleared Stage Rule",
+        "body": "Interactive 2D overlays never sit over the central 60% of the viewport during normal play; drawers dock right (`410px` max) above the bottom rail, and only modal pawn promotion claims the center.",
+        "section": "layout"
+      },
+      {
+        "name": "The No-Glassmorphism Rule",
+        "body": "HUD rails and drawers use high-alpha tinted slate (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) and `1px` `rgba(203, 214, 230, 0.16)` borders instead of `backdrop-filter: blur()`, preserving crisp WebGL shader caustics and zero compositing haze.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the 3D WebGL board full-bleed (`100vw × 100vh`) and confine all persistent controls to the top-edge chrome (`22px 28px` inset) and anchored bottom rail (`bottom: 18px`).",
+      "**Do** resolve theme colors (`--bg-ground`, `--accent`) and shader uniforms (`uTableBase`, `uAccentColor`, `uKeyLightColor`, `uCrackleIntensity`, `uRoughness`) through the Headless CMS schema rather than hardcoding parallel visual states.",
+      "**Do** use `Fragment Mono` with `tabular-nums` for algebraic move pairs, AI depth (`Lv.1–Lv.3`), and shader parameter readouts, and `Oswald` uppercase (`-0.025em` to `0.02em`) for stage and dialog headings.",
+      "**Do** preserve high-alpha dark slate surfaces (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) with `1px` `rgba(203, 214, 230, 0.16)` hairlines for crisp contrast over animated GLSL caustics.",
+      "**Do** maintain piece-vs-tile luminance separation via directional key lights, back-rim `SpotLight`, and Voronoi/Fresnel ceramic shader rims (`uFresnelPower`)."
+    ],
+    "donts": [
+      "**Don't** introduce `backdrop-filter: blur()`, glassmorphism panels, or bright opaque sidebars that wash out the wet obsidian rain caustics or charred cedar grain.",
+      "**Don't** apply continuous bounce or idle motion to interactive buttons, cards, or typography; reserve continuous animation for GLSL shaders, piece parabolic arcs, Lottie telemetry (`TurnBeacon`, `CaptureBurst`), and the Rive mode switch.",
+      "**Don't** spread warm amber (`--accent`) across passive borders, body copy, or inactive backgrounds where it competes with active square selection and capture reticles.",
+      "**Don't** ship external CDN font links, icon-font glyphs, or hard neobrutalist offset shadows on any HUD surface."
+    ]
+  }
+}

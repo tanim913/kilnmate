@@ -1,0 +1,44 @@
+[
+  {
+    "id": "k",
+    "pieceType": "King",
+    "title": "The Crowned Vessel",
+    "ceramicForm": "Tall turned baluster with collared neck and finial cross-crest, pooled celadon glaze along the shoulder.",
+    "tacticalNote": "Moves one square in any direction; anchors castling safety in the opening and becomes an active attacker in the endgame."
+  },
+  {
+    "id": "q",
+    "pieceType": "Queen",
+    "title": "The Flared Coronet",
+    "ceramicForm": "Wide-fluted porcelain silhouette with notched crown rim catching warm raking kiln highlights.",
+    "tacticalNote": "Combines rook and bishop trajectories across ranks, files, and diagonals; thrives on open central lines."
+  },
+  {
+    "id": "r",
+    "pieceType": "Rook",
+    "title": "The Kiln Turret",
+    "ceramicForm": "Stepped cylindrical stoneware tower with carved battlements and thick charred-lip glaze break.",
+    "tacticalNote": "Commands open files and seventh-rank penetration; pairs with the king during castling."
+  },
+  {
+    "id": "b",
+    "pieceType": "Bishop",
+    "title": "The Mitred Spire",
+    "ceramicForm": "Tapered celadon spire with oblique cleft cut exposing raw stoneware clay along the miter.",
+    "tacticalNote": "Controls long diagonals of a single color complex; two bishops together slice across the entire board."
+  },
+  {
+    "id": "n",
+    "pieceType": "Knight",
+    "title": "The Sculpted Steed",
+    "ceramicForm": "Hand-carved faceted horse profile in high-relief glaze, built to throw crisp asymmetrical shadows.",
+    "tacticalNote": "Leaps over intervening pieces in an L-pattern; strongest on protected central outposts."
+  },
+  {
+    "id": "p",
+    "pieceType": "Pawn",
+    "title": "The Tea-Bowl Sentry",
+    "ceramicForm": "Compact footed chawan base rising to a rounded stoneware dome.",
+    "tacticalNote": "Advances forward and captures diagonally; governs space, en passant tactics, and back-rank promotion."
+  }
+]

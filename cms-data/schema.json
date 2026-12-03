@@ -1,0 +1,67 @@
+{
+  "version": "1.1.0",
+  "cmsName": "Nocturne & Kiln Headless CMS",
+  "collections": {
+    "themes": {
+      "label": "Atmosphere & Board Themes",
+      "description": "WebGL surface materials, piece finishes, rim lighting, and world shader style.",
+      "fields": [
+        { "key": "id", "type": "slug", "required": true },
+        { "key": "name", "type": "string", "required": true },
+        { "key": "shortLabel", "type": "string", "required": true },
+        { "key": "timeLabel", "type": "string", "required": true },
+        { "key": "summary", "type": "text", "required": true },
+        { "key": "shaderMode", "type": "string", "required": true },
+        { "key": "tableBase", "type": "color", "required": true },
+        { "key": "lightSquare", "type": "color", "required": true },
+        { "key": "darkSquare", "type": "color", "required": true },
+        { "key": "whitePiece", "type": "color", "required": true },
+        { "key": "blackPiece", "type": "color", "required": true },
+        { "key": "accentColor", "type": "color", "required": true },
+        { "key": "keyLightColor", "type": "color", "required": true },
+        { "key": "crackleIntensity", "type": "number", "min": 0, "max": 1, "step": 0.05 },
+        { "key": "glazeRoughness", "type": "number", "min": 0.05, "max": 0.9, "step": 0.05 }
+      ]
+    },
+    "shaderPresets": {
+      "label": "GLSL Shader Presets",
+      "description": "Real-time fragment & vertex uniform profiles for rain caustics, heat shimmer, and rim glow.",
+      "fields": [
+        { "key": "id", "type": "slug", "required": true },
+        { "key": "name", "type": "string", "required": true },
+        { "key": "summary", "type": "text", "required": true },
+        { "key": "rippleAmplitude", "type": "number", "min": 0, "max": 2, "step": 0.05 },
+        { "key": "rippleFrequency", "type": "number", "min": 1, "max": 16, "step": 0.5 },
+        { "key": "causticIntensity", "type": "number", "min": 0, "max": 1.5, "step": 0.05 },
+        { "key": "fresnelPower", "type": "number", "min": 1, "max": 6, "step": 0.2 },
+        { "key": "emberDensity", "type": "number", "min": 0, "max": 1, "step": 0.05 },
+        { "key": "grainStrength", "type": "number", "min": 0, "max": 1, "step": 0.05 }
+      ]
+    },
+    "scenarios": {
+      "label": "Curated Chess Scenarios",
+      "description": "Playable openings, tactical positions, and endgame studies authored in the CMS.",
+      "fields": [
+        { "key": "id", "type": "slug", "required": true },
+        { "key": "name", "type": "string", "required": true },
+        { "key": "eco", "type": "string", "required": false },
+        { "key": "summary", "type": "text", "required": true },
+        { "key": "fen", "type": "string", "required": true },
+        { "key": "recommendedThemeId", "type": "reference", "target": "themes" },
+        { "key": "recommendedShaderId", "type": "reference", "target": "shaderPresets" },
+        { "key": "difficulty", "type": "number", "min": 1, "max": 3, "step": 1 }
+      ]
+    },
+    "pieceLore": {
+      "label": "Piece Monographs",
+      "description": "Sculptural craft notes and tactical roles for each chess piece.",
+      "fields": [
+        { "key": "id", "type": "slug", "required": true },
+        { "key": "pieceType", "type": "string", "required": true },
+        { "key": "title", "type": "string", "required": true },
+        { "key": "ceramicForm", "type": "string", "required": true },
+        { "key": "tacticalNote", "type": "text", "required": true }
+      ]
+    }
+  }
+}

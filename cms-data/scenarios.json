@@ -1,0 +1,52 @@
+[
+  {
+    "id": "standard-opening",
+    "name": "Standard Opening",
+    "eco": "A00",
+    "summary": "Fresh 32-piece studio set ready for full match play.",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "recommendedThemeId": "blue-hour-caustics",
+    "recommendedShaderId": "rain-caustics",
+    "difficulty": 2
+  },
+  {
+    "id": "reti-nocturne-study",
+    "name": "Reti Flank · Blue Hour Study",
+    "eco": "A09",
+    "summary": "Hypermodern flank tension after 1. Nf3 d5 2. g3 c5 — balanced center pressure.",
+    "fen": "rnbqkbnr/pp2pppp/8/2pp4/8/5NP1/PPPPPP1P/RNBQKB1R w KQkq - 0 3",
+    "recommendedThemeId": "blue-hour-caustics",
+    "recommendedShaderId": "rain-caustics",
+    "difficulty": 3
+  },
+  {
+    "id": "sicilian-glaze-study",
+    "name": "Sicilian Defense · Kiln Study",
+    "eco": "B50",
+    "summary": "Asymmetric pawn tension on e4/c5 after 1. e4 c5 2. Nf3 d6 — sharp tactical diagonals.",
+    "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+    "recommendedThemeId": "kiln-celadon",
+    "recommendedShaderId": "kiln-shimmer",
+    "difficulty": 3
+  },
+  {
+    "id": "queens-gambit-balance",
+    "name": "Queen's Gambit · Stoneware Balance",
+    "eco": "D30",
+    "summary": "Classical central structure after 1. d4 d5 2. c4 e6 3. Nc3 Nf6.",
+    "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4",
+    "recommendedThemeId": "clear-nocturne",
+    "recommendedShaderId": "still-bench",
+    "difficulty": 2
+  },
+  {
+    "id": "lucena-endgame",
+    "name": "Lucena Bridge · Endgame Study",
+    "eco": "END",
+    "summary": "Classic rook-and-pawn endgame where White builds the bridge to promote.",
+    "fen": "1K1k4/1P6/8/8/8/8/r7/4R3 w - - 0 1",
+    "recommendedThemeId": "dawn-horizon",
+    "recommendedShaderId": "still-bench",
+    "difficulty": 3
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "rain-caustics",
+    "name": "Blue-Hour Rain Caustics",
+    "summary": "Expanding raindrop wave interference, cobalt sky reflection, and warm amber transit streaks.",
+    "rippleAmplitude": 1,
+    "rippleFrequency": 8,
+    "causticIntensity": 1.05,
+    "fresnelPower": 2.6,
+    "emberDensity": 0.7,
+    "grainStrength": 0.3
+  },
+  {
+    "id": "storm-interference",
+    "name": "Heavy Rain Interference",
+    "summary": "High-frequency concentric rain rings and heightened specular wet-slate reflections.",
+    "rippleAmplitude": 1.5,
+    "rippleFrequency": 12.5,
+    "causticIntensity": 1.3,
+    "fresnelPower": 2.2,
+    "emberDensity": 0.95,
+    "grainStrength": 0.2
+  },
+  {
+    "id": "kiln-shimmer",
+    "name": "Kiln Heat Shimmer",
+    "summary": "Concentric thermal caustics around the active square with warm raking Fresnel rim.",
+    "rippleAmplitude": 0.85,
+    "rippleFrequency": 7.5,
+    "causticIntensity": 0.9,
+    "fresnelPower": 2.8,
+    "emberDensity": 0.55,
+    "grainStrength": 0.55
+  },
+  {
+    "id": "still-bench",
+    "name": "Calm Mirror Slate",
+    "summary": "Quiet reflective surface with restrained caustics for deep tactical calculation.",
+    "rippleAmplitude": 0.25,
+    "rippleFrequency": 3.5,
+    "causticIntensity": 0.35,
+    "fresnelPower": 3.2,
+    "emberDensity": 0.2,
+    "grainStrength": 0.5
+  }
+]
