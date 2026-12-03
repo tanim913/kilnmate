@@ -2,7 +2,7 @@ import './styles/app.css';
 import './styles/platform.css';
 import { render } from 'preact';
 import { App } from './app/App';
-import { KilnCmsClient } from './cms/client';
+import { cmsClient } from './cms/client';
 import { bundle, bindSceneEffects, effectiveTheme, activeShader, showLore } from './app/store';
 import { settings } from './app/settings';
 import { game } from './game/GameController';
@@ -17,9 +17,10 @@ async function boot(): Promise<void> {
   const mount = document.getElementById('webgl-mount')!;
   const root = document.getElementById('ui-root')!;
 
-  bundle.value = await new KilnCmsClient().loadBundle();
+  bundle.value = await cmsClient.loadBundle();
   initAuth();
   render(<App />, root);
+  void cmsClient.loadRemoteOverrides().then((b) => b && (bundle.value = b));
 
   // Three.js is the heaviest chunk: load it after the shell has painted.
   const { ChessScene } = await import('./webgl/ChessScene');

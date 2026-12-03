@@ -11,7 +11,7 @@ import { railContent } from '../app/store';
 import { session, ratingFor, signInWithGoogle } from '../net/auth';
 import { onlineAvailable } from '../net/supabase';
 import { matchmaking, startSeek, cancelSeek, createChallengeLink, liveCounts } from '../net/lobby';
-import { RiveModeWidget } from '../motion/RiveModeWidget';
+import type { RiveModeWidget } from '../motion/RiveModeWidget';
 import { lastOnlineGame } from '../net/onlineGame';
 import { listLocalGames } from '../game/archive';
 import { dailyPuzzleMeta } from '../puzzles/puzzleData';
@@ -57,14 +57,21 @@ function RatedSwitch(): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const widgetRef = useRef<RiveModeWidget | null>(null);
   useEffect(() => {
-    if (!canvasRef.current) return;
-    widgetRef.current = new RiveModeWidget({
-      canvas: canvasRef.current,
-      onInteractiveToggle: (on) => (lobbyRated.value = on),
+    // Rive is a large chunk; the segmented control works without it, so load it after paint.
+    let cancelled = false;
+    let timer = 0;
+    void import('../motion/RiveModeWidget').then(({ RiveModeWidget: Widget }) => {
+      if (cancelled || !canvasRef.current) return;
+      const w = new Widget({ canvas: canvasRef.current, onInteractiveToggle: (on) => (lobbyRated.value = on) });
+      widgetRef.current = w;
+      timer = window.setTimeout(() => w.syncBoolean(lobbyRated.value), 400);
     });
-    const w = widgetRef.current;
-    window.setTimeout(() => w.syncBoolean(lobbyRated.value), 400);
-    return () => w.dispose();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      widgetRef.current?.dispose();
+      widgetRef.current = null;
+    };
   }, []);
   useEffect(() => {
     widgetRef.current?.syncBoolean(lobbyRated.value);

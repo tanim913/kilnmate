@@ -575,7 +575,30 @@ textarea.text-input {
 
 .confirm-inline {
   display: inline-flex;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+}
+
+/* While a resign is being confirmed the footer holds only the question and its two answers. */
+.dock-foot:has(.confirm-inline) > :not(.action-bar),
+.action-bar:has(.confirm-inline) > :not(.confirm-inline) {
+  display: none;
+}
+
+.dock-foot:has(.confirm-inline) .action-bar {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.dock-foot .confirm-inline::before {
+  content: 'Resign this game?';
+  margin-right: auto;
+  color: var(--ink-primary);
+  font-size: 0.8rem;
+}
+
+.dock-foot .confirm-inline {
+  flex: 1;
 }
 
 .back-link {

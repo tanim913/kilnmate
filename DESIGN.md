@@ -1,6 +1,6 @@
 ---
-name: Visual Chess
-description: Full-bleed 3D WebGL chess studio pairing wet obsidian rain-caustics with switchable Kiln & Charred Cedar ceramics via a live Headless CMS.
+name: Kilnmate
+description: Online 3D chess platform on a full-bleed WebGL stage, pairing wet obsidian rain-caustics with switchable Kiln & Charred Cedar ceramics via a live Headless CMS.
 colors:
   amber-transit: "#f09c38"
   amber-ink: "#0d121d"
@@ -118,18 +118,18 @@ components:
     width: "410px"
 ---
 
-# Design System: Visual Chess
+# Design System: Kilnmate
 
 ## Overview
 
 **Creative North Star: "The Wet Obsidian & Kiln Sanctuary"**
 
-Visual Chess frames a full-bleed 3D WebGL stage (`100vw × 100vh`) where custom GLSL shaders turn the board and surrounding table into reactive nocturnal slate or kiln-fired ceramic. Its primary world, **Blue-Hour Caustics Nocturne**, bathes brushed obsidian tiles and glazed porcelain pieces in cobalt raindrop ripples, directional key light, and localized amber transit reflections. Through the live Headless CMS (`KilnCmsClient`), the same stage morphs smoothly into **Kiln Celadon & Charred Cedar** and three sibling atmospheres (`Dawn`, `Storm`, `Clear`), keeping every HUD surface razor-slim around the perimeter so the 3D match never surrenders center stage.
+Kilnmate frames a full-bleed 3D WebGL stage (`100vw × 100vh`) where custom GLSL shaders turn the board and surrounding table into reactive nocturnal slate or kiln-fired ceramic. Its primary world, **Blue-Hour Caustics Nocturne**, bathes brushed obsidian tiles and glazed porcelain pieces in cobalt raindrop ripples, directional key light, and localized amber transit reflections. Through the live Headless CMS (`KilnCmsClient`), the same stage morphs smoothly into **Kiln Celadon & Charred Cedar** and three sibling atmospheres (`Dawn`, `Storm`, `Clear`), keeping every HUD surface razor-slim around the perimeter so the 3D match never surrenders center stage. The same stage persists behind every screen of the platform (lobby, play, review, analysis, puzzles, lessons, tournaments, profiles): screens change the panels around the board, never the board's world.
 
-HUD chrome rejects frosted glassmorphism (`backdrop-filter` is absent by design) and generic SaaS card stacks in favor of dense, high-alpha dark slate rails framed by crisp `1px` mist hairlines. Condensed architectural uppercase typography anchors spatial orientation, tabular monospace tracks algebraic move history and GLSL shader uniforms, and Rive (`Main State Machine` mode toggle) plus Lottie (`TurnBeacon` loop and `CaptureBurst` shockwave) reserve continuous motion strictly for live game telemetry.
+HUD chrome rejects frosted glassmorphism (`backdrop-filter` is absent by design) and generic SaaS card stacks in favor of dense, high-alpha dark slate rails framed by crisp `1px` mist hairlines. Condensed architectural uppercase typography anchors spatial orientation, tabular monospace tracks algebraic move history and GLSL shader uniforms, and Rive (`Main State Machine` rated/casual toggle) plus Lottie (`TurnBeacon` loop and `CaptureBurst` shockwave) reserve continuous motion strictly for live game telemetry.
 
 **Key Characteristics:**
-- Edge-to-edge Three.js WebGL stage (`ACESFilmicToneMapping`, `2048×2048` soft shadows, `FogExp2` horizon) occupying 100% of the viewport with perimeter-pinned HUD rails.
+- Edge-to-edge Three.js WebGL stage (`ACESFilmicToneMapping`, on-demand `PCFShadowMap` sized by quality tier, `FogExp2` horizon) occupying 100% of the viewport with perimeter-pinned HUD rails.
 - Dual-world GLSL material system: concentric rain-caustic water ripples and falling mist droplets (`uShaderMode = 0.0`) smoothly interpolating (`dt * 4.5`) into shou-sugi-ban cedar grain, thermal shimmer, and rising embers (`uShaderMode = 1.0`).
 - Porcelain and stoneware chess pieces augmented via `onBeforeCompile` with Voronoi ceramic glaze crazing (`cracklePattern`) and Fresnel rim separation (`uFresnelPower`).
 - Self-hosted variable and monospace typography (`Oswald`, `Hanken Grotesk`, `Fragment Mono`) paired with live-rebound CSS custom properties (`--bg-ground`, `--accent`) and opaque-leaning slate chrome.
@@ -177,7 +177,7 @@ A nocturnal cobalt-obsidian palette anchored by restrained warm amber signals, p
 **Character:** Condensed architectural `Oswald` gives the stage title and drawer headers vertical monumentality without consuming horizontal board width, while clean neo-grotesque `Hanken Grotesk` keeps dense rail controls legible at `12px–14px` and `Fragment Mono` aligns move numbers, coordinates, and live uniform readouts in tabular columns.
 
 ### Hierarchy
-- **Display** (`700`, `clamp(2rem, 3.6vw, 3.35rem)`, `0.92` line-height, `-0.025em` tracking, uppercase): Top-left `VISUAL CHESS` stage wordmark with ambient legibility shadow.
+- **Display** (`700`, `clamp(2rem, 3.6vw, 3.35rem)`, `0.92` line-height, `-0.025em` tracking, uppercase): Top-left `KILNMATE` wordmark with ambient legibility shadow; also ledger page titles and the result-modal headline.
 - **Headline** (`600`, `1.25rem–1.35rem`, `1.2` line-height, `0.01em–0.02em` tracking, uppercase `Oswald`): `Headless CMS Studio` drawer heading and `Promote Pawn` modal title.
 - **Title** (`600`, `0.88rem`, `1.45` line-height): CMS collection item titles (themes, shader presets, curated scenarios, piece monographs).
 - **Body** (`400`, `14px` base / `0.78rem–0.82rem` compact UI, `1.45` line-height): UI controls, theme chips, descriptions, and transient piece lore whispers.
@@ -189,23 +189,29 @@ A nocturnal cobalt-obsidian palette anchored by restrained warm amber signals, p
 
 ## Layout
 
-The viewport is a locked, non-scrolling `100vw × 100vh` (`overflow: hidden`) stage where the Three.js canvas sits at `z-index: 1` and all HTML UI floats along the outer margins without obstructing the centered `8.88 × 8.88` 3D board plinth.
+The viewport is a locked, non-scrolling `100vw × 100vh` stage. The Three.js canvas sits at `z-index: 1` and persists across routes; HTML panels float along the margins. Each route tells the stage (`useStage`) how much width to leave on the left or right, and the camera's view offset re-centres the board in the remaining space.
 
-- **Top Chrome (`z-index: 10`):** `pointer-events: none` wrapper with `22px 28px` padding and `16px` gap; `.brand-cluster` (left) groups the `VISUAL CHESS` title, `.atmosphere-pill`, and `.turn-status-pill` (`14px` gap, wrapping cleanly), while `.camera-utility-bar` (right) houses `Studio / Top / Black / Low` camera presets and `Undo / Reset` icon buttons (`10px` gap).
-- **Transient Lore Whisper (`z-index: 9`):** Anchored bottom-left (`left: 28px`, `bottom: 78px`, `max-width: min(460px, calc(100vw - 56px))`) directly above the bottom rail; stays `hidden` until a piece is inspected on the board.
-- **Bottom Anchored Rail (`z-index: 12`):** Full-width floating bar inset `left: 24px`, `right: 24px`, `bottom: 18px` with `8px 12px` internal padding and `12px` section gaps separated by `1px × 22px` vertical hairline dividers. Holds atmosphere chips (`Dawn / Blue Hour / Storm / Clear / Kiln`), flexible centered notation strip (`flex: 1; min-width: 0`), Rive/mode/difficulty group, and `CMS Studio` trigger.
-- **Slide-Over CMS Drawer (`z-index: 25`):** Pinned right (`top: 16px`, `right: 16px`, `bottom: 76px`, `width: min(410px, calc(100vw - 32px))`) so the bottom rail remains accessible while editing shaders or themes live; internal body scrolls vertically with `16px 18px 20px` padding and `16px` section gaps.
-- **Responsive Stage (`@media (max-width: 920px)` + Dynamic WebGL FOV):** Top chrome stacks vertically (`12px 14px` padding), the bottom rail wraps onto two rows with `.rail-notation` dropping to full width (`order: 4; flex-basis: 100%`), vertical dividers and `.lore-whisper` hide, and `ChessScene.computeFov` widens vertical FOV up to `72°` while scaling camera distance (`zoomOut` up to `1.55×`) when `aspect < 0.85` so all 8 board files remain inside portrait viewports.
+- **Top Chrome (`--chrome-h: 84px`):** `.brand-cluster` (left) groups the `KILNMATE` wordmark, `.atmosphere-pill` and `.turn-status-pill` (shown only on board routes). `.chrome-right` holds the primary nav (`Play / Puzzles / Learn / Watch / Compete`, `.util-btn` with `aria-current`) and the user chip (avatar, username, blitz rating, menu).
+- **Bottom Rail (`--rail-h: 76px`):** atmosphere chips, a flexible centre strip that each route fills (opening name, lesson hint, featured game caption), the settings icon and the `CMS Studio` trigger.
+- **Right Dock (`--dock-w: 368px`, inset `--edge: 16px`):** the working surface for Home (lobby: time-control grid, rated/casual, play online, bots, challenge link, train and compete lists) and every board screen (game, analysis, review, puzzles, lessons). `.dock-body` scrolls; `.dock-foot` pins the primary action (`.is-cta`) or the live counts so they can never scroll away.
+- **Player Cards:** `.player-card.is-top` / `.is-bottom` pinned to the left edge at the chrome and rail lines: avatar, name, rating, captured material, and the clock (`.clock.is-running`, `.is-low` under 20 s). The card to move gains an `--accent-line` border.
+- **Camera Cluster:** sits just left of the dock under the chrome: view presets (`Studio / Top / Flat / Low`), flip, and the view lock.
+- **Eval Bar (`18px`):** left edge between the player cards on analysis and review.
+- **Ledger Panel (`--ledger-w: min(820px, 60vw)`):** left-anchored reading surface for non-board screens (lessons index, leaderboard, profile, archive, tournaments, watch list, settings). The stage keeps rendering on the right in attract mode, non-interactive.
+- **Result Modal:** the only centred surface besides pawn promotion: headline, both players, score, rating deltas, and actions (review, rematch or back to tournament, new game).
+- **Lore Whisper:** bottom-left above the rail; appears when a piece is inspected.
+- **CMS Drawer (`z-index: 25`):** right slide-over above the rail, `min(410px, 100vw - 32px)`.
+- **Mobile (`max-width: 920px`):** the chrome grows to `96px` and stacks, the rail hides, the dock becomes a bottom sheet at `--sheet-h: 42vh`, the ledger goes full width, and `ChessScene.computeFov` widens FOV (up to `72°`) and pulls the camera back so all eight files fit.
 
 ### Named Rules
-**The Center-Cleared Stage Rule.** Interactive 2D overlays never sit over the central 60% of the viewport during normal play; drawers dock right (`410px` max) above the bottom rail, and only modal pawn promotion claims the center.
+**The Center-Cleared Stage Rule.** Interactive 2D overlays never sit over the board during normal play: the dock, ledger and player cards reserve their width and the camera re-centres the board in what is left. Only pawn promotion and the result modal claim the center.
 
 ## Elevation & Depth
 
 Depth in the 2D HUD relies on **tonal surface stepping paired with `1px` mist hairlines and soft ambient drop shadows**—never `backdrop-filter` blur or hard offset shadows. Meanwhile, depth in the 3D WebGL stage relies on directional `PCFSoftShadowMap` (`2048×2048`) shadows caught on an invisible `ShadowMaterial` (`opacity: 0.42`) plane atop GLSL tiles, exponential fog (`FogExp2`, density `0.022`), and Voronoi/Fresnel rim lighting.
 
 ### Shadow Vocabulary
-- **Title Legibility Halo** (`text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55)`): Soft atmospheric contrast behind the `VISUAL CHESS` wordmark over bright caustic glints.
+- **Title Legibility Halo** (`text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55)`): Soft atmospheric contrast behind the `KILNMATE` wordmark over bright caustic glints.
 - **Rail Float** (`box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45)`): Separates the anchored bottom telemetry rail from animated table caustics below it.
 - **Drawer Overlay** (`box-shadow: -8px 18px 48px rgba(0, 0, 0, 0.62)`): Anchors the `Headless CMS Studio` panel over the right side of the 3D scene.
 - **Modal Elevation** (`box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65)`): Grounds the `Promote Pawn` dialog over its `rgba(7, 11, 20, 0.65)` backdrop scrim.
@@ -233,7 +239,9 @@ Every interactive component shares a hairline `1px` border grammar, `140ms–150
 
 ### Chips
 - **Atmosphere Theme Chips (`.theme-chip`):** `5px 9px` padding, `4px` radius, transparent at rest with `--ink-secondary`; `.is-active` shifts text to `--accent` (`600`) over `rgba(240, 156, 56, 0.12)`.
-- **Mode Segmented Toggle (`.mode-toggle` / `.mode-btn` / `.diff-btn`):** Grouped inside a `1px solid var(--surface-border)` `4px`-radius track (`vs AI | 2P`); active segment uses `rgba(255, 255, 255, 0.12)` with `--ink-primary`, paired with a `Fragment Mono` difficulty button (`Lv.1–Lv.3`) whose border highlights to `--accent` on hover.
+- **Segmented Control (`.seg` / `.seg-btn`):** grouped inside a `1px solid var(--surface-border)` `4px`-radius track (`Rated | Casual`, colour choice, puzzle modes); the active segment uses `rgba(255, 255, 255, 0.12)` with `--ink-primary`.
+- **Time-Control Tiles (`.tc-btn`):** `Fragment Mono` label (`3+2`) over a small category word (`blitz`); the selected tile takes `--accent-wash` and an `--accent-line` border.
+- **Move-Class Badges (`.class-badge`):** small round glyphs for review classes (brilliant, great, best, inaccuracy, mistake, blunder…). Their colours are the only non-theme hues on the HUD, alongside `--win` / `--loss` / `--draw` result colours.
 
 ### Cards / Containers
 - **Corner Style:** `4px` radius for CMS item cards (`.cms-item-btn`); `6px` radius for `.bottom-rail`, `.cms-drawer`, `.lore-whisper`, and `.promotion-panel`.
@@ -248,20 +256,22 @@ Every interactive component shares a hairline `1px` border grammar, `140ms–150
 - **Focus:** `2px solid var(--accent)` outline with `2px` offset across all inputs and buttons.
 
 ### Navigation
-- **Camera Utility Bar (`.camera-utility-bar`):** Top-right segmented capsules (`4px` internal padding, `2px` button gap, `6px` container radius) pairing four view presets (`Studio`, `Top`, `Black`, `Low`) with match actions (`Undo`, `Reset`).
+- **Primary Nav (`.primary-nav`):** five top-level sections as `.util-btn` links; the active one fills with `--accent` and carries `aria-current="page"`.
+- **Dock Tabs (`.dock-tabs`):** `Moves / Info` on bot games, `Moves / Chat / Info` online; the same `2px` bottom-indicator grammar as the CMS tabs.
+- **Camera Cluster (`.camera-cluster`):** compact capsules for view presets (`Studio`, `Top`, `Flat`, `Low`), flip and lock.
 - **CMS Collection Tabs (`.cms-tabs`):** 4-column equal grid (`Themes`, `GLSL Shaders`, `Scenarios`, `Lore & API`) with `10px 6px` padding and a `2px solid transparent` bottom indicator that turns `--accent` over `rgba(240, 156, 56, 0.07)` when `.is-active`.
 
 ### Motion & 3D Telemetry Widgets
-- **Rive State Machine Switch (`.rive-mode-wrap`):** Self-hosted `@rive-app/canvas` (`52px × 28px` CSS box over `104×56` canvas, `4px` radius, `1px solid var(--surface-border)`), bound bidirectionally to `Main State Machine` boolean inputs to toggle `vs AI` / `2P` mode (`data-ready="false"` hides it cleanly until loaded).
+- **Rive State Machine Switch (`.rive-mode-wrap`):** Self-hosted `@rive-app/canvas` (`52px × 28px` CSS box over `104×56` canvas, `4px` radius, `1px solid var(--surface-border)`), bound bidirectionally to `Main State Machine` boolean inputs to toggle rated / casual in the lobby, beside a plain segmented control that works without it. Loaded lazily after first paint (`data-ready="false"` hides it until then).
 - **Lottie Telemetry Badges (`LottieMotionLayer`):** SVG-rendered `TurnBeacon` (`18px × 18px` dashed amber loop accelerating from `0.95×` idle to `1.65×` AI thinking and `2.2×` check) inside `.atmosphere-pill`, plus a `48px × 48px` `CaptureBurst` one-shot shockwave anchored on the right edge of `.turn-status-pill` on captures, checks, and checkmate.
 - **Piece & Camera Motion (`ChessScene`):** Captured/moved pieces travel along a `sin(t * π) * 0.65` cubic-eased parabolic arc (`dt * 3.8`), selected pieces float at `+0.16` Y with subtle `4.0 rad/s` breathing, tile shader states (`uSelected`, `uLegalMove`, `uCaptureTarget`, `uLastMove`, `uInCheck`, `uHover`) lerp at `dt * 12`, and camera presets interpolate at `dt * 5.0` until manual orbit interrupts.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the 3D WebGL board full-bleed (`100vw × 100vh`) and confine all persistent controls to the top-edge chrome (`22px 28px` inset) and anchored bottom rail (`bottom: 18px`).
+- **Do** keep the 3D WebGL board full-bleed (`100vw × 100vh`) and confine persistent controls to the top chrome, the bottom rail, the right dock and the left ledger; tell the stage how much width a panel takes so the board re-centres.
 - **Do** resolve theme colors (`--bg-ground`, `--accent`) and shader uniforms (`uTableBase`, `uAccentColor`, `uKeyLightColor`, `uCrackleIntensity`, `uRoughness`) through the Headless CMS schema rather than hardcoding parallel visual states.
-- **Do** use `Fragment Mono` with `tabular-nums` for algebraic move pairs, AI depth (`Lv.1–Lv.3`), and shader parameter readouts, and `Oswald` uppercase (`-0.025em` to `0.02em`) for stage and dialog headings.
+- **Do** use `Fragment Mono` with `tabular-nums` for algebraic move pairs, clocks, ratings and rating deltas, engine evaluations, and shader parameter readouts, and `Oswald` uppercase (`-0.025em` to `0.02em`) for stage and dialog headings.
 - **Do** preserve high-alpha dark slate surfaces (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) with `1px` `rgba(203, 214, 230, 0.16)` hairlines for crisp contrast over animated GLSL caustics.
 - **Do** maintain piece-vs-tile luminance separation via directional key lights, back-rim `SpotLight`, and Voronoi/Fresnel ceramic shader rims (`uFresnelPower`).
 

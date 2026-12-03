@@ -77,5 +77,7 @@ export interface CmsBundle {
   shaderPresets: ShaderPresetEntry[];
   scenarios: ScenarioEntry[];
   pieceLore: PieceLoreEntry[];
+  /** True when edits persist somewhere (local CMS server or Supabase). */
   apiConnected: boolean;
+  source?: 'local' | 'supabase' | 'static';
 }

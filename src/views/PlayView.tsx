@@ -127,12 +127,14 @@ function LocalSetup(): JSX.Element {
 
 function GameDock({ mode, onNew }: { mode: 'bot' | 'local'; onNew: () => void }): JSX.Element {
   const [tab, setTab] = useState<'moves' | 'info'>('moves');
+  const [confirmResign, setConfirmResign] = useState(false);
   const result = game.result.value;
   const driver = game.driver as { hint?: () => void; takeback?: () => void } | null;
   const snap = game.liveSnapshot.value;
   const user = game.userColor.value;
 
   const resign = () => {
+    setConfirmResign(false);
     if (result) return;
     const loser = mode === 'bot' ? user! : snap.turn;
     game.finish({ winner: loser === 'w' ? 'b' : 'w', reason: 'resign' });
@@ -188,9 +190,20 @@ function GameDock({ mode, onNew }: { mode: 'bot' | 'local'; onNew: () => void })
               <button type="button" class="util-btn icon-btn" title={mode === 'local' ? 'Agree a draw' : 'Offer a draw'} aria-label="Draw" onClick={draw} disabled={game.engine.ply < 2}>
                 <Icon node={Handshake} />
               </button>
-              <button type="button" class="util-btn icon-btn" title="Resign" aria-label="Resign" onClick={resign} disabled={game.engine.ply < 1}>
-                <Icon node={Flag} />
-              </button>
+              {confirmResign ? (
+                <span class="confirm-inline">
+                  <button type="button" class="btn btn-small btn-danger" onClick={resign}>
+                    Resign
+                  </button>
+                  <button type="button" class="btn btn-small" onClick={() => setConfirmResign(false)}>
+                    Keep playing
+                  </button>
+                </span>
+              ) : (
+                <button type="button" class="util-btn icon-btn" title="Resign" aria-label="Resign" onClick={() => setConfirmResign(true)} disabled={game.engine.ply < 1}>
+                  <Icon node={Flag} />
+                </button>
+              )}
             </>
           )}
           {result && (

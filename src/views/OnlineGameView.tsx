@@ -232,7 +232,12 @@ export function OnlineGameView({ id }: { id?: string }): JSX.Element {
                 <button type="button" class="btn btn-small" onClick={() => navigate(`/review/online/${s.gameId}`)}>
                   Game review
                 </button>
-                {me && (
+                {s.row.tournament_id && (
+                  <button type="button" class="btn btn-small btn-primary" onClick={() => navigate(`/tournament/${s.row.tournament_id}`)}>
+                    Back to tournament
+                  </button>
+                )}
+                {me && !s.row.tournament_id && (
                   <button type="button" class="btn btn-small btn-primary" disabled={s.row.rematch_offer === me} onClick={() => void onlineActions.rematch()}>
                     {s.row.rematch_offer && s.row.rematch_offer !== me ? 'Accept rematch' : s.row.rematch_offer === me ? 'Rematch sent' : 'Rematch'}
                   </button>
@@ -250,11 +255,18 @@ export function OnlineGameView({ id }: { id?: string }): JSX.Element {
           onClose={() => setShowResult(false)}
           deltas={deltas}
           note={s.row.rated ? undefined : 'Casual game: ratings unchanged.'}
-          actions={[
-            { label: 'Game review', primary: true, run: () => navigate(`/review/online/${s.gameId}`) },
-            ...(me ? [{ label: s.row.rematch_offer && s.row.rematch_offer !== me ? 'Accept rematch' : 'Rematch', run: () => void onlineActions.rematch(), disabled: s.row.rematch_offer === me }] : []),
-            { label: 'New opponent', run: () => navigate('/') },
-          ]}
+          actions={
+            s.row.tournament_id
+              ? [
+                  { label: 'Back to tournament', primary: true, run: () => navigate(`/tournament/${s.row.tournament_id}`) },
+                  { label: 'Game review', run: () => navigate(`/review/online/${s.gameId}`) },
+                ]
+              : [
+                  { label: 'Game review', primary: true, run: () => navigate(`/review/online/${s.gameId}`) },
+                  ...(me ? [{ label: s.row.rematch_offer && s.row.rematch_offer !== me ? 'Accept rematch' : 'Rematch', run: () => void onlineActions.rematch(), disabled: s.row.rematch_offer === me }] : []),
+                  { label: 'New opponent', run: () => navigate('/') },
+                ]
+          }
         />
       )}
     </>

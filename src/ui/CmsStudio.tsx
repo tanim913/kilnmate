@@ -3,13 +3,11 @@ import { useEffect, useRef } from 'preact/hooks';
 import { X } from 'lucide';
 import { Icon } from './Icon';
 import { CmsStudioDrawer } from './CmsDrawer';
-import { KilnCmsClient } from '../cms/client';
+import { cmsClient as client } from '../cms/client';
 import { bundle, cmsOpen, effectiveTheme, activeShader, sceneRef, themeOverride } from '../app/store';
 import { updateSettings } from '../app/settings';
 import { navigate } from '../app/router';
 import { game } from '../game/GameController';
-
-const client = new KilnCmsClient();
 
 /** Preact shell around the imperative CMS Studio drawer (themes, shaders, scenarios, lore). */
 export function CmsStudio(): JSX.Element {

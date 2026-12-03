@@ -61,9 +61,13 @@ export class CmsStudioDrawer {
   }
 
   private syncStatus(): void {
-    this.statusEl.textContent = this.bundle.apiConnected
-      ? `Connected · /api/cms v${this.bundle.schema.version}`
-      : 'Static fallback · Run Vite/CMS server for persistence';
+    const v = this.bundle.schema.version;
+    this.statusEl.textContent =
+      this.bundle.source === 'local'
+        ? `Local CMS · /api/cms v${v}`
+        : this.bundle.source === 'supabase'
+          ? `Shared CMS v${v} · admins publish, everyone else previews`
+          : `Bundled CMS v${v} · edits last for this session`;
   }
 
   private syncTabs(): void {
@@ -169,7 +173,7 @@ export class CmsStudioDrawer {
             glazeRoughness: roughness,
           });
           this.bundle.themes = this.bundle.themes.map((t) => (t.id === updated.id ? updated : t));
-          this.feedbackMessage = `Published "${updated.name}" via PUT /api/cms/collections/themes/${updated.id}`;
+          this.feedbackMessage = `Published "${updated.name}"`;
           this.callbacks.onBundleChanged(this.bundle);
           this.render();
         } catch (err) {
