@@ -1347,17 +1347,16 @@ textarea.text-input {
   gap: 8px;
   padding: 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--class-color, var(--surface-border));
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid color-mix(in srgb, var(--class-color, var(--surface-border)) 45%, transparent);
+  background: color-mix(in srgb, var(--class-color, transparent) 6%, rgba(255, 255, 255, 0.03));
 }
 
 .coach-card.is-good {
-  border-left-color: var(--win);
+  --class-color: var(--win);
 }
 
 .coach-card.is-bad {
-  border-left-color: var(--loss);
+  --class-color: var(--loss);
 }
 
 .coach-head {
@@ -1800,16 +1799,28 @@ label.setting-row {
   opacity: 0.5;
 }
 
-.data-table tr.outcome-win td:first-child {
-  box-shadow: inset 3px 0 0 var(--win);
+/* Result is marked by a small dot before the first cell, not a side stripe. */
+.data-table tr[class*='outcome-'] td:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--outcome);
 }
 
-.data-table tr.outcome-loss td:first-child {
-  box-shadow: inset 3px 0 0 var(--loss);
+.data-table tr.outcome-win {
+  --outcome: var(--win);
 }
 
-.data-table tr.outcome-draw td:first-child {
-  box-shadow: inset 3px 0 0 var(--draw);
+.data-table tr.outcome-loss {
+  --outcome: var(--loss);
+}
+
+.data-table tr.outcome-draw {
+  --outcome: var(--draw);
 }
 
 .player-pair {
