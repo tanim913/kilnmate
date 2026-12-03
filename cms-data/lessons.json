@@ -1,0 +1,421 @@
+[
+  {
+    "id": "the-board",
+    "unit": "Foundations",
+    "title": "The board and the pieces",
+    "summary": "Files, ranks, and how each piece travels.",
+    "steps": [
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "text": "Files run a to h, ranks 1 to 8. White sits on ranks 1 and 2 and always moves first. Each player has a light square in their right-hand corner.",
+        "marks": [
+          "h1",
+          "a8"
+        ]
+      },
+      {
+        "fen": "4k3/8/8/8/3R4/8/8/4K3 w - - 0 1",
+        "text": "The rook slides any distance along a rank or a file. Move it to d7.",
+        "moves": [
+          "d4d7"
+        ],
+        "done": "Straight lines only, and it cannot jump."
+      },
+      {
+        "fen": "4k3/8/8/8/3B4/8/8/4K3 w - - 0 1",
+        "text": "The bishop slides diagonally and stays on its colour forever. Send it to h8.",
+        "moves": [
+          "d4h8"
+        ],
+        "done": "A long diagonal is a bishop's best friend."
+      },
+      {
+        "fen": "4k3/8/8/8/8/8/8/Q3K3 w - - 0 1",
+        "text": "The queen moves like a rook and a bishop combined. Run up the a-file to a8 and give check.",
+        "moves": [
+          "a1a8"
+        ],
+        "done": "Check: the king on e8 is attacked along the eighth rank."
+      },
+      {
+        "fen": "4k3/8/8/8/8/8/8/1N2K3 w - - 0 1",
+        "text": "The knight jumps in an L: two squares one way, one square sideways. It is the only piece that hops over others. Jump to c3.",
+        "moves": [
+          "b1c3"
+        ],
+        "alts": [
+          "b1d2",
+          "b1a3"
+        ],
+        "done": "Knights always land on the opposite colour."
+      },
+      {
+        "fen": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+        "text": "Pawns move straight ahead, one square, or two from their starting rank. Push this one two squares.",
+        "moves": [
+          "e2e4"
+        ],
+        "done": "Pawns never move backwards."
+      }
+    ]
+  },
+  {
+    "id": "captures",
+    "unit": "Foundations",
+    "title": "Captures and special moves",
+    "summary": "Pawn captures, castling, en passant, promotion.",
+    "steps": [
+      {
+        "fen": "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
+        "text": "Pawns capture one square diagonally forward. Take the pawn on d5.",
+        "moves": [
+          "e4d5"
+        ],
+        "done": "Captured pieces leave the board for good."
+      },
+      {
+        "fen": "r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1",
+        "text": "Castling: the king moves two squares toward a rook, and the rook hops over it. Castle kingside (drag the king to g1).",
+        "moves": [
+          "e1g1"
+        ],
+        "alts": [
+          "e1c1"
+        ],
+        "done": "Castle only if neither piece has moved and the king is not in, through, or into check."
+      },
+      {
+        "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+        "text": "Black just pushed d7 to d5, skipping past your pawn. For this move only, you may capture it as if it had moved one square: en passant. Take on d6.",
+        "moves": [
+          "e5d6"
+        ],
+        "done": "En passant is only allowed on the very next move."
+      },
+      {
+        "fen": "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+        "text": "A pawn that reaches the last rank promotes, usually to a queen. Promote on a8.",
+        "moves": [
+          "a7a8q"
+        ],
+        "alts": [
+          "a7a8r"
+        ],
+        "done": "A new queen, with check."
+      }
+    ]
+  },
+  {
+    "id": "check-and-mate",
+    "unit": "Foundations",
+    "title": "Check, checkmate, stalemate",
+    "summary": "How games are won and drawn.",
+    "steps": [
+      {
+        "fen": "4k3/8/8/8/8/8/4r3/4K3 w - - 0 1",
+        "text": "Your king is in check from the rook. You must get out of check: move, block, or capture. Here, capture it.",
+        "moves": [
+          "e1e2"
+        ],
+        "done": "The rook was undefended, so the king could take it."
+      },
+      {
+        "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+        "text": "Checkmate is a check with no escape. Black's own pawns trap the king. Deliver mate in one.",
+        "goal": "mate",
+        "done": "The back-rank mate: one of the most common game enders."
+      },
+      {
+        "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+        "text": "Black to move, but every square is covered and the king is not in check. That is stalemate, and the game is a draw. When you are winning, always leave the enemy king a legal move."
+      }
+    ]
+  },
+  {
+    "id": "piece-values",
+    "unit": "Foundations",
+    "title": "What the pieces are worth",
+    "summary": "Counting material before you trade.",
+    "steps": [
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "text": "A rough guide: pawn 1, knight 3, bishop 3, rook 5, queen 9. The king is priceless. The +N next to a player's captured pieces shows who is ahead."
+      },
+      {
+        "fen": "4k3/8/8/3q4/8/8/3R4/3RK3 w - - 0 1",
+        "text": "Is the queen safe on d5? Two rooks bear down the d-file. Take it.",
+        "moves": [
+          "d2d5"
+        ],
+        "done": "A rook (5) for a queen (9): a great trade."
+      }
+    ]
+  },
+  {
+    "id": "opening-principles",
+    "unit": "Openings",
+    "title": "Opening principles",
+    "summary": "Centre, development, king safety.",
+    "steps": [
+      {
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "text": "Start by claiming the centre with a pawn.",
+        "moves": [
+          "e2e4"
+        ],
+        "alts": [
+          "d2d4"
+        ],
+        "marks": [
+          "d4",
+          "e4",
+          "d5",
+          "e5"
+        ],
+        "done": "Central pawns give your pieces room and squares."
+      },
+      {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "text": "Develop a knight toward the centre, ideally with a threat.",
+        "moves": [
+          "g1f3"
+        ],
+        "alts": [
+          "b1c3"
+        ],
+        "done": "Nf3 attacks e5 and prepares castling."
+      },
+      {
+        "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+        "text": "Bring a bishop out to an active diagonal.",
+        "moves": [
+          "f1c4"
+        ],
+        "alts": [
+          "f1b5"
+        ],
+        "done": "The bishop eyes f7, Black's weakest square."
+      },
+      {
+        "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+        "text": "Now tuck the king away. Castle.",
+        "moves": [
+          "e1g1"
+        ],
+        "done": "Centre, pieces out, king safe: the three opening goals."
+      }
+    ]
+  },
+  {
+    "id": "scholars-mate",
+    "unit": "Openings",
+    "title": "The f7 weakness",
+    "summary": "Why beginners lose in four moves, and how to punish it.",
+    "steps": [
+      {
+        "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+        "text": "Black attacked the queen with Nf6 but forgot f7, guarded only by the king. Finish it.",
+        "goal": "mate",
+        "arrows": [
+          [
+            "c4",
+            "f7"
+          ]
+        ],
+        "done": "Scholar's mate. As Black, defend f7 with ...g6 or ...Qe7."
+      }
+    ]
+  },
+  {
+    "id": "forks",
+    "unit": "Tactics",
+    "title": "Forks",
+    "summary": "One piece attacks two at once.",
+    "steps": [
+      {
+        "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1",
+        "text": "Find a square where the knight attacks the king and the rook at the same time.",
+        "moves": [
+          "b5c7",
+          "e8e7",
+          "c7a8"
+        ],
+        "done": "The king had to move, and the rook fell."
+      },
+      {
+        "fen": "4k3/8/8/2r3n1/8/8/3P4/4K3 w - - 0 1",
+        "text": "Pawns fork too. Push the pawn to hit both pieces.",
+        "moves": [
+          "d2d4"
+        ],
+        "done": "Pawn takes whichever piece stays."
+      }
+    ]
+  },
+  {
+    "id": "pins",
+    "unit": "Tactics",
+    "title": "Pins",
+    "summary": "Freeze a piece in front of something bigger.",
+    "steps": [
+      {
+        "fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1",
+        "text": "Pin the knight to the king. It will not be allowed to move.",
+        "moves": [
+          "f1b5"
+        ],
+        "arrows": [
+          [
+            "b5",
+            "e8"
+          ]
+        ],
+        "done": "An absolute pin: moving the knight would expose the king."
+      },
+      {
+        "fen": "4k3/8/8/4n3/8/8/5P2/4R1K1 w - - 0 1",
+        "text": "Your rook pins the knight to the king along the e-file. A pinned piece cannot run, so attack it with something cheaper.",
+        "moves": [
+          "f2f4"
+        ],
+        "arrows": [
+          [
+            "e1",
+            "e8"
+          ]
+        ],
+        "done": "The knight is lost: pile up on pinned pieces."
+      }
+    ]
+  },
+  {
+    "id": "skewers",
+    "unit": "Tactics",
+    "title": "Skewers",
+    "summary": "A pin in reverse: the big piece is in front.",
+    "steps": [
+      {
+        "fen": "3q4/8/8/8/3k4/8/8/R5K1 w - - 0 1",
+        "text": "The king and queen share the d-file. Check the king along it.",
+        "moves": [
+          "a1d1",
+          "d4e5",
+          "d1d8"
+        ],
+        "done": "The king steps aside and the queen behind it is lost."
+      }
+    ]
+  },
+  {
+    "id": "discovered-attacks",
+    "unit": "Tactics",
+    "title": "Discovered attacks",
+    "summary": "Move one piece to unmask another.",
+    "steps": [
+      {
+        "fen": "q3k3/8/8/8/4B3/8/8/4R1K1 w - - 0 1",
+        "text": "The bishop blocks your rook's line to the king. Move it with a capture, and the rook gives check at the same time.",
+        "moves": [
+          "e4a8"
+        ],
+        "done": "Discovered check: Black must deal with the check, and the queen is already gone."
+      }
+    ]
+  },
+  {
+    "id": "mate-patterns",
+    "unit": "Checkmates",
+    "title": "Mating patterns",
+    "summary": "Queen and king, rook and king, the ladder.",
+    "steps": [
+      {
+        "fen": "7k/1Q6/6K1/8/8/8/8/8 w - - 0 1",
+        "text": "Queen and king together: mate in one.",
+        "goal": "mate",
+        "done": "The king guards the queen, or the queen covers the last rank."
+      },
+      {
+        "fen": "6k1/8/6K1/8/8/8/8/R7 w - - 0 1",
+        "text": "Kings face each other (opposition). Now the rook mates on the back rank.",
+        "goal": "mate",
+        "done": "Rook and king can always force mate."
+      },
+      {
+        "fen": "7k/8/8/8/8/8/R7/1R4K1 w - - 0 1",
+        "text": "The ladder: one rook cuts off a rank, the other checks. Take the seventh rank first.",
+        "moves": [
+          "a2a7",
+          "h8g8",
+          "b1b8"
+        ],
+        "done": "Two rooks walk the king to the edge and mate it."
+      }
+    ]
+  },
+  {
+    "id": "passed-pawns",
+    "unit": "Endgames",
+    "title": "The passed pawn race",
+    "summary": "The rule of the square.",
+    "steps": [
+      {
+        "fen": "7k/8/8/P7/8/8/8/6K1 w - - 0 1",
+        "text": "Draw a square from the pawn to its promotion rank (a5 to d8). The black king is outside it, so it cannot catch the pawn. Run!",
+        "moves": [
+          "a5a6",
+          "h8g7",
+          "a6a7",
+          "g7f7",
+          "a7a8q"
+        ],
+        "marks": [
+          "a5",
+          "d5",
+          "d8",
+          "a8"
+        ],
+        "done": "Count before you race: the square rule saves a lot of calculation."
+      }
+    ]
+  },
+  {
+    "id": "king-activity",
+    "unit": "Endgames",
+    "title": "Use your king",
+    "summary": "In the endgame the king is a fighting piece.",
+    "steps": [
+      {
+        "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+        "text": "With few pieces left, march the king forward in front of its pawn.",
+        "moves": [
+          "e3e4"
+        ],
+        "alts": [
+          "e3d4",
+          "e3f4"
+        ],
+        "done": "King in front of the pawn, not behind it."
+      },
+      {
+        "fen": "4k3/8/4K3/4P3/8/8/8/8 b - - 0 1",
+        "text": "Black to move must give way: this is the opposition working for White. After ...Kd8, the white king takes f7 or d7 and the pawn queens."
+      }
+    ]
+  },
+  {
+    "id": "draws",
+    "unit": "Endgames",
+    "title": "How games are drawn",
+    "summary": "Stalemate, repetition, fifty moves, dead positions.",
+    "steps": [
+      {
+        "fen": "8/8/8/4k3/8/8/8/2B1K3 w - - 0 1",
+        "text": "King and bishop cannot mate a lone king: insufficient material, an automatic draw. Same for king and knight. If your flag falls but the opponent has only a king, it is a draw too."
+      },
+      {
+        "fen": "6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1",
+        "text": "A draw can also come by agreement, by threefold repetition of the same position, or after 50 moves each with no capture or pawn move."
+      }
+    ]
+  }
+]

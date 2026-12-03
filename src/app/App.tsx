@@ -1,0 +1,271 @@
+import type { JSX } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { LogIn, LogOut, Settings as SettingsIcon, User, ListOrdered } from 'lucide';
+import { route, navigate, href } from './router';
+import { bundle, cmsOpen, effectiveTheme, themeOverride, stageBackground, railContent, loreWhisper } from './store';
+import { effect } from '@preact/signals';
+import { settings, updateSettings } from './settings';
+import { Icon } from '../ui/Icon';
+import { Toasts, PerfOverlay, Avatar } from '../ui/hud';
+import { profile, ratingFor, session, signInWithGoogle, signOut } from '../net/auth';
+import { onlineAvailable } from '../net/supabase';
+import { game } from '../game/GameController';
+import { CmsStudio } from '../ui/CmsStudio';
+import { HomeView } from '../views/HomeView';
+import { PlayView } from '../views/PlayView';
+import { AnalysisView } from '../views/AnalysisView';
+import { ReviewView } from '../views/ReviewView';
+import { PuzzlesView } from '../views/PuzzlesView';
+import { LearnView } from '../views/LearnView';
+import { SettingsView } from '../views/SettingsView';
+import { ArchiveView } from '../views/ArchiveView';
+import { OnlineGameView } from '../views/OnlineGameView';
+import { ProfileView } from '../views/ProfileView';
+import { LeaderboardView } from '../views/LeaderboardView';
+import { WatchView } from '../views/WatchView';
+import { TournamentsView } from '../views/TournamentsView';
+import { ChallengeView } from '../views/ChallengeView';
+import { OnboardingDialog } from '../views/OnboardingDialog';
+
+const NAV: Array<{ id: string; label: string; path: string; match: string[] }> = [
+  { id: 'play', label: 'Play', path: '/', match: ['', 'play', 'game', 'challenge'] },
+  { id: 'puzzles', label: 'Puzzles', path: '/puzzles', match: ['puzzles'] },
+  { id: 'learn', label: 'Learn', path: '/learn', match: ['learn', 'analysis', 'review'] },
+  { id: 'watch', label: 'Watch', path: '/watch', match: ['watch'] },
+  { id: 'compete', label: 'Compete', path: '/tournaments', match: ['tournaments', 'tournament', 'leaderboard'] },
+];
+
+function TurnPill(): JSX.Element {
+  const r = route.value.parts[0] ?? '';
+  const boardRoute = ['play', 'game', 'analysis', 'review', 'puzzles', 'learn', 'watch'].includes(r);
+  const snap = game.liveSnapshot.value;
+  const res = game.result.value;
+  let label: string;
+  if (res) {
+    label = res.winner ? `${res.winner === 'w' ? 'White' : 'Black'} wins` : res.reason === 'abort' ? 'Aborted' : 'Draw';
+  } else if (snap.inCheck) label = `${snap.turn === 'w' ? 'White' : 'Black'} in check`;
+  else label = `${snap.turn === 'w' ? 'White' : 'Black'} to move`;
+  return (
+    <div class={`turn-status-pill${snap.inCheck && !res ? ' is-check' : ''}`} aria-live="polite" hidden={!boardRoute}>
+      <span class={`turn-swatch${snap.turn === 'b' ? ' is-black' : ''}`} />
+      <span>{label}</span>
+      <span class="lottie-burst-slot" id="lottie-burst" aria-hidden="true" />
+    </div>
+  );
+}
+
+function UserChip(): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const p = profile.value;
+  if (!session.value) {
+    return (
+      <button type="button" class="btn btn-quiet" onClick={() => void signInWithGoogle()} disabled={!onlineAvailable} title={onlineAvailable ? 'Sign in with Google' : 'Online play is not configured on this build'}>
+        <Icon node={LogIn} size={15} />
+        <span>Sign in</span>
+      </button>
+    );
+  }
+  const blitz = ratingFor('blitz');
+  return (
+    <div class="user-chip-wrap">
+      <button type="button" class="user-chip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Avatar player={{ name: p?.display_name || p?.username || '…', avatar: p?.avatar_url }} size={24} />
+        <span class="user-chip-name">{p?.username ?? '…'}</span>
+        {blitz && <span class="mono user-chip-rating">{Math.round(blitz.rating)}</span>}
+      </button>
+      {open && (
+        <div class="menu" role="menu" onClick={() => setOpen(false)}>
+          <a role="menuitem" href={href(`/profile/${p?.username ?? ''}`)}>
+            <Icon node={User} size={15} /> Profile
+          </a>
+          <a role="menuitem" href={href('/games')}>
+            <Icon node={ListOrdered} size={15} /> My games
+          </a>
+          <a role="menuitem" href={href('/settings')}>
+            <Icon node={SettingsIcon} size={15} /> Settings
+          </a>
+          <button type="button" role="menuitem" onClick={() => void signOut()}>
+            <Icon node={LogOut} size={15} /> Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TopChrome(): JSX.Element {
+  const r = route.value.parts[0] ?? '';
+  const theme = effectiveTheme.value;
+  return (
+    <header class="top-chrome">
+      <div class="brand-cluster">
+        <a class="brand-title" href={href('/')} aria-label="Kilnmate home">
+          Kilnmate
+        </a>
+        <div class="atmosphere-pill" aria-live="polite">
+          <span class="lottie-beacon" id="lottie-beacon" aria-hidden="true" />
+          <span>{theme?.timeLabel ?? '…'}</span>
+        </div>
+        <TurnPill />
+      </div>
+      <div class="chrome-right">
+        <nav class="primary-nav" aria-label="Main">
+          {NAV.map((n) => (
+            <a key={n.id} href={href(n.path)} class={`util-btn${n.match.includes(r) ? ' is-active' : ''}`} aria-current={n.match.includes(r) ? 'page' : undefined}>
+              {n.label}
+            </a>
+          ))}
+        </nav>
+        <UserChip />
+      </div>
+    </header>
+  );
+}
+
+function ThemeRail(): JSX.Element {
+  const b = bundle.value;
+  const active = effectiveTheme.value;
+  return (
+    <footer class="bottom-rail" aria-label="Atmosphere and studio">
+      <div class="rail-section rail-atmospheres" role="group" aria-label="Atmospheres">
+        {b?.themes.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            class={`theme-chip${t.id === active?.id ? ' is-active' : ''}`}
+            title={t.name}
+            onClick={() => {
+              themeOverride.value = null;
+              updateSettings({ themeId: t.id });
+            }}
+          >
+            {t.shortLabel}
+          </button>
+        ))}
+      </div>
+      <div class="rail-divider" aria-hidden="true" />
+      <div class="rail-section rail-notation">{railContent.value}</div>
+      <div class="rail-divider" aria-hidden="true" />
+      <div class="rail-section rail-cms">
+        <a class="util-btn icon-btn" href={href('/settings')} aria-label="Settings" title="Settings">
+          <Icon node={SettingsIcon} />
+        </a>
+        <button type="button" class="cms-trigger-btn" aria-expanded={cmsOpen.value} onClick={() => (cmsOpen.value = !cmsOpen.value)}>
+          CMS Studio
+        </button>
+      </div>
+    </footer>
+  );
+}
+
+function LoreWhisper(): JSX.Element | null {
+  const l = loreWhisper.value;
+  if (!l) return null;
+  return (
+    <aside class="lore-whisper" aria-live="polite">
+      <span class="lore-piece-name">{l.title}</span>
+      <span class="lore-piece-text">{l.text}</span>
+    </aside>
+  );
+}
+
+/** Lottie beacon (thinking / check tempo) and capture burst, driven by game state. */
+function useLottieBridge(): void {
+  useEffect(() => {
+    const beacon = document.getElementById('lottie-beacon');
+    const burst = document.getElementById('lottie-burst');
+    if (!beacon || !burst) return;
+    let layer: import('../motion/LottieEffects').LottieMotionLayer | null = null;
+    let stop1: (() => void) | null = null;
+    let cancelled = false;
+    void import('../motion/LottieEffects').then(({ LottieMotionLayer }) => {
+      if (cancelled) return;
+      layer = new LottieMotionLayer(beacon, burst);
+      stop1 = effect(() => {
+        const ev = game.lastEvent.value;
+        const p = game.players.value;
+        const thinking = Boolean(p.w.status || p.b.status);
+        layer?.setThinking(thinking, game.liveSnapshot.value.inCheck);
+        if (ev?.rec.captured) layer?.triggerBurst();
+      });
+    });
+    return () => {
+      cancelled = true;
+      stop1?.();
+      layer?.dispose();
+    };
+  }, []);
+}
+
+function CurrentView(): JSX.Element {
+  const [first, second] = route.value.parts;
+  switch (first) {
+    case undefined:
+      return <HomeView />;
+    case 'play':
+      return <PlayView mode={second === 'local' ? 'local' : 'bot'} />;
+    case 'game':
+      return <OnlineGameView id={second} />;
+    case 'challenge':
+      return <ChallengeView code={second} />;
+    case 'analysis':
+      return <AnalysisView />;
+    case 'review':
+      return <ReviewView source={second} id={route.value.parts[2]} />;
+    case 'puzzles':
+      return <PuzzlesView mode={second} />;
+    case 'learn':
+      return <LearnView lessonId={second} />;
+    case 'settings':
+      return <SettingsView />;
+    case 'games':
+      return <ArchiveView />;
+    case 'profile':
+      return <ProfileView username={second} />;
+    case 'leaderboard':
+      return <LeaderboardView />;
+    case 'watch':
+      return <WatchView gameId={second} />;
+    case 'tournaments':
+    case 'tournament':
+      return <TournamentsView id={first === 'tournament' ? second : undefined} />;
+    default:
+      return <NotFound />;
+  }
+}
+
+function NotFound(): JSX.Element {
+  useEffect(() => {
+    stageBackground.value = false;
+  }, []);
+  return (
+    <section class="ledger">
+      <h2 class="ledger-title">Nothing here</h2>
+      <p class="ledger-lede">That page doesn't exist. The board is still warm, though.</p>
+      <button type="button" class="btn btn-primary" onClick={() => navigate('/')}>
+        Back to the lobby
+      </button>
+    </section>
+  );
+}
+
+export function App(): JSX.Element {
+  void settings.value;
+  useLottieBridge();
+  const first = route.value.parts[0] ?? 'home';
+  useEffect(() => {
+    document.documentElement.dataset.route = first;
+  }, [first]);
+  return (
+    <>
+      <TopChrome />
+      <LoreWhisper />
+      <CurrentView />
+      <ThemeRail />
+      {cmsOpen.value && <CmsStudio />}
+      <OnboardingDialog />
+      <Toasts />
+      <PerfOverlay />
+    </>
+  );
+}

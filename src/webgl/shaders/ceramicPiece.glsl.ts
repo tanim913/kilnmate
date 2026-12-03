@@ -13,17 +13,27 @@ export interface PieceShaderUniforms {
  * crackle-glaze veining and Fresnel kiln/nocturne rim lighting while preserving
  * real PBR lighting and shadow maps.
  */
+export interface DissolveUniforms {
+  uDissolve: { value: number };
+  uEmberColor: { value: THREE.Color };
+}
+
 export function createCeramicPieceMaterial(
   baseColor: string,
   roughness: number,
   isWhite: boolean,
   sharedUniforms: PieceShaderUniforms,
+  dissolve?: DissolveUniforms,
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(baseColor),
     roughness,
     metalness: isWhite ? 0.06 : 0.14,
+    envMapIntensity: isWhite ? 0.42 : 0.7,
   });
+  if (dissolve) {
+    mat.transparent = false;
+  }
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRimColor = sharedUniforms.uRimColor;
@@ -31,6 +41,8 @@ export function createCeramicPieceMaterial(
     shader.uniforms.uCrackleIntensity = sharedUniforms.uCrackleIntensity;
     shader.uniforms.uHighlight = sharedUniforms.uHighlight;
     shader.uniforms.uIsWhite = { value: isWhite ? 1.0 : 0.0 };
+    shader.uniforms.uDissolve = dissolve ? dissolve.uDissolve : { value: 0 };
+    shader.uniforms.uEmberColor = dissolve ? dissolve.uEmberColor : { value: new THREE.Color('#f09c38') };
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -57,6 +69,20 @@ export function createCeramicPieceMaterial(
         uniform float uCrackleIntensity;
         uniform float uHighlight;
         uniform float uIsWhite;
+        uniform float uDissolve;
+        uniform vec3 uEmberColor;
+
+        float dissolveNoise(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float n = dot(i, vec3(1.0, 57.0, 113.0));
+          vec4 h = fract(sin(vec4(n, n + 1.0, n + 57.0, n + 58.0)) * 43758.5453);
+          vec4 h2 = fract(sin(vec4(n + 113.0, n + 114.0, n + 170.0, n + 171.0)) * 43758.5453);
+          float a = mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+          float b = mix(mix(h2.x, h2.y, f.x), mix(h2.z, h2.w, f.x), f.y);
+          return mix(a, b, f.z);
+        }
 
         vec2 pieceHash22(vec2 p) {
           p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -100,6 +126,12 @@ export function createCeramicPieceMaterial(
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+        float dissolveField = 0.0;
+        if (uDissolve > 0.0) {
+          // Burn upward from the base with crackle-shaped noise; fragments below the front are discarded.
+          dissolveField = dissolveNoise(vPieceLocalPos * 9.0) * 0.55 + (1.0 - vPieceLocalPos.y / 1.6) * 0.45;
+          if (dissolveField < uDissolve) discard;
+        }
         vec2 glazeUv = vec2(atan(vPieceLocalPos.z, vPieceLocalPos.x) * 2.4, vPieceLocalPos.y * 5.2);
         float crazing = cracklePattern(glazeUv);
         float veinTint = uIsWhite > 0.5 ? -0.14 : 0.09;
@@ -111,10 +143,14 @@ export function createCeramicPieceMaterial(
         float fresnel = pow(1.0 - clamp(abs(dot(normalize(vNormal), viewDirW)), 0.0, 1.0), max(1.3, uFresnelPower * 0.82));
         float rimBoost = uIsWhite > 0.5 ? 0.22 : 0.68;
         gl_FragColor.rgb += uRimColor * fresnel * (rimBoost + uHighlight * 0.45);
+        if (uDissolve > 0.0) {
+          float ember = 1.0 - smoothstep(0.0, 0.07, dissolveField - uDissolve);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uEmberColor * 2.2, ember);
+        }
         #include <dithering_fragment>`,
       );
   };
 
-  mat.customProgramCacheKey = () => `ceramic-piece-${isWhite ? 'w' : 'b'}`;
+  mat.customProgramCacheKey = () => `ceramic-piece-${isWhite ? 'w' : 'b'}${dissolve ? '-dissolve' : ''}`;
   return mat;
 }

@@ -9,7 +9,8 @@ export const PIECE_MATERIAL_WEIGHT: Record<PieceSymbol, number> = {
   k: 0,
 };
 
-const PIECE_PATHS: Record<Exclude<PieceSymbol, 'k'>, string> = {
+export const PIECE_PATHS: Record<PieceSymbol, string> = {
+  k: 'M11 2.8h2v1.6h1.6v2H13v1.4c2.7.6 4.4 2.6 4.4 5 0 1.6-.8 2.9-2 3.9H8.6c-1.2-1-2-2.3-2-3.9 0-2.4 1.7-4.4 4.4-5V6.4H9.4v-2H11V2.8Zm-4.2 14.7h10.4v2.2H6.8v-2.2Z',
   p: 'M12 4.5a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2Zm-1.5 6.2c-.8 2.2-1.8 4-3.3 5.5h9.6c-1.5-1.5-2.5-3.3-3.3-5.5h-3Zm-4.3 6.8h11.6v2.2H6.2v-2.2Z',
   r: 'M6.5 4.2h2.2v2.1h2.2V4.2h2.2v2.1h2.2V4.2h2.2v4.3l-1.5 1.4v5.7l1.7 1.8v2.3H6.3v-2.3l1.7-1.8V9.9L6.5 8.5V4.2Z',
   n: 'M16.2 19.7H6.8v-2.2l1.8-1.5c.3-2.5.1-4.3-.9-5.8L6 9.3l1.4-3.7 2.8-1.5 1.2 1.2 1.7-.9c2.8.8 4.4 3.4 4.2 7.5l-1.1 5.6v2.2Zm-6-10.3a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z',
@@ -27,8 +28,7 @@ export function createDeadPieceSvg(piece: PieceSymbol, capturedColor: 'w' | 'b')
   svg.classList.add('dead-piece-icon', capturedColor === 'w' ? 'is-white-piece' : 'is-black-piece');
 
   const path = document.createElementNS(ns, 'path');
-  const key = piece === 'k' ? 'q' : piece;
-  path.setAttribute('d', PIECE_PATHS[key]);
+  path.setAttribute('d', PIECE_PATHS[piece]);
   svg.appendChild(path);
   return svg;
 }

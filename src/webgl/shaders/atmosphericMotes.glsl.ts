@@ -34,7 +34,7 @@ export const MOTES_VERTEX = /* glsl */ `
 `;
 
 export const MOTES_FRAGMENT = /* glsl */ `
-  precision mediump float;
+  precision highp float;
 
   varying float vAlpha;
   uniform float uShaderMode;

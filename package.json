@@ -1,24 +1,33 @@
 {
-  "name": "visual-chess",
+  "name": "kilnmate",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc --noEmit -p . && vite build",
+    "test": "vitest run",
+    "puzzles": "node scripts/import-puzzles.mjs",
+    "openings": "node scripts/build-openings.mjs",
     "preview": "node server/index.mjs",
     "cms:server": "node server/index.mjs"
   },
   "dependencies": {
+    "@preact/signals": "^2.11.4",
     "@rive-app/canvas": "^2.57.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@types/three": "^0.187.0",
     "chess.js": "^1.4.0",
     "lottie-web": "^5.13.0",
     "lucide": "^1.86.0",
+    "preact": "^11.2.0",
+    "stockfish": "^19.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

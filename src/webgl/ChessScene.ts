@@ -1,20 +1,27 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import type { ChessSnapshot } from '../chess/engine';
-import { squareToCoords } from '../chess/engine';
+import { squareToCoords, coordsToSquare } from '../chess/engine';
 import { sortCapturedPieces } from '../ui/pieceIcons';
 import type { ShaderPresetEntry, ThemeEntry } from '../cms/types';
 import { createPieceGeometries, type PieceGeometryMap } from './pieceGeometry';
 import { TABLE_CAUSTICS_FRAGMENT, TABLE_CAUSTICS_VERTEX } from './shaders/tableCaustics.glsl';
 import { BOARD_TILE_FRAGMENT, BOARD_TILE_VERTEX } from './shaders/boardTile.glsl';
-import { createCeramicPieceMaterial, type PieceShaderUniforms } from './shaders/ceramicPiece.glsl';
+import {
+  createCeramicPieceMaterial,
+  type DissolveUniforms,
+  type PieceShaderUniforms,
+} from './shaders/ceramicPiece.glsl';
 import { MOTES_FRAGMENT, MOTES_VERTEX } from './shaders/atmosphericMotes.glsl';
+import { ArrowLayer, type BoardArrow } from './ArrowLayer';
 
-export type CameraViewPreset = 'studio' | 'top' | 'black' | 'low';
+export type CameraViewPreset = 'studio' | 'top' | 'low' | 'flat' | 'black';
+export type QualityTier = 'auto' | 'high' | 'medium' | 'low';
+export type RenderMode = 'full' | 'background';
 
 interface PieceVisual {
-  id: string;
   mesh: THREE.Mesh;
   type: PieceSymbol;
   color: Color;
@@ -23,35 +30,59 @@ interface PieceVisual {
   animFrom: THREE.Vector3;
   animProgress: number;
   isAnimating: boolean;
+  topple: number;
+  toppleTarget: number;
 }
 
-interface TileVisual {
-  square: Square;
-  isLight: boolean;
+interface DyingPiece {
   mesh: THREE.Mesh;
-  material: THREE.ShaderMaterial;
-  worldPos: THREE.Vector3;
+  t: number;
+}
+
+export interface BoardDecor {
+  selected: Square | null;
+  legalTargets: Square[];
+  captureTargets: Square[];
+  premove?: { from: Square; to: Square } | null;
+  /** Externally supplied arrows (engine best move, hints, lessons). User arrows are managed here. */
+  arrows?: BoardArrow[];
+  /** Extra marked squares (lesson goals, hints). */
+  marks?: Square[];
+}
+
+export interface SceneStats {
+  fps: number;
+  drawCalls: number;
+  triangles: number;
+  dpr: number;
+  tier: Exclude<QualityTier, 'auto'>;
 }
 
 const TILE_SIZE = 1.0;
 const BOARD_OFFSET = 3.5 * TILE_SIZE;
 const BOARD_TOP_Y = 0.14;
+const DRAG_LIFT = 0.52;
 
 export function squareToWorld(square: Square): THREE.Vector3 {
   const { file, rank } = squareToCoords(square);
-  return new THREE.Vector3(
-    file * TILE_SIZE - BOARD_OFFSET,
-    BOARD_TOP_Y,
-    (7 - rank) * TILE_SIZE - BOARD_OFFSET,
-  );
+  return new THREE.Vector3(file * TILE_SIZE - BOARD_OFFSET, BOARD_TOP_Y, (7 - rank) * TILE_SIZE - BOARD_OFFSET);
 }
 
-const CAMERA_PRESETS: Record<CameraViewPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
+/** Camera presets from White's side. Black's side mirrors x/z. */
+const WHITE_PRESETS: Record<Exclude<CameraViewPreset, 'black'>, { pos: THREE.Vector3; target: THREE.Vector3; fovMul?: number }> = {
   studio: { pos: new THREE.Vector3(-4.6, 8.8, 10.8), target: new THREE.Vector3(0, -0.25, 0.55) },
   top: { pos: new THREE.Vector3(0.0, 13.6, 0.8), target: new THREE.Vector3(0, 0.0, 0.25) },
-  black: { pos: new THREE.Vector3(4.6, 8.8, -10.8), target: new THREE.Vector3(0, -0.25, -0.55) },
   low: { pos: new THREE.Vector3(6.8, 4.6, 7.8), target: new THREE.Vector3(0, 0.35, 0.15) },
+  flat: { pos: new THREE.Vector3(0.0, 34, 0.02), target: new THREE.Vector3(0, 0, 0), fovMul: 0.42 },
 };
+
+const TIER_CONFIG = {
+  high: { maxDpr: 2, shadow: 2048, motes: 220, quality: 2, lathe: 48 },
+  medium: { maxDpr: 1.5, shadow: 1024, motes: 150, quality: 1, lathe: 40 },
+  low: { maxDpr: 1, shadow: 1024, motes: 70, quality: 0, lathe: 32 },
+} as const;
+
+const PIECE_RADIUS: Record<PieceSymbol, number> = { p: 0.31, n: 0.34, b: 0.33, r: 0.34, q: 0.36, k: 0.38 };
 
 export interface ChessSceneCallbacks {
   onSquareClick: (square: Square) => void;
@@ -59,6 +90,23 @@ export interface ChessSceneCallbacks {
   canDragPiece?: (square: Square, color: Color) => boolean;
   onPieceDragStart?: (square: Square) => boolean;
   onPieceDropMove?: (from: Square, to: Square) => boolean;
+  /** Fired when the user's right-click arrows/marks change. */
+  onAnnotate?: (arrows: BoardArrow[], marks: Square[]) => void;
+}
+
+function makeBlobTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(0,0,0,0.85)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.35)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 export class ChessScene {
@@ -68,7 +116,7 @@ export class ChessScene {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
-  private readonly clock = new THREE.Clock();
+  private readonly timer = new THREE.Timer();
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
 
@@ -76,25 +124,57 @@ export class ChessScene {
   private readonly pieceUniforms: PieceShaderUniforms;
   private readonly whitePieceMat: THREE.MeshStandardMaterial;
   private readonly blackPieceMat: THREE.MeshStandardMaterial;
+  private readonly dissolve: DissolveUniforms;
+  private readonly dyingWhiteMat: THREE.MeshStandardMaterial;
+  private readonly dyingBlackMat: THREE.MeshStandardMaterial;
+  private readonly proxyGeo = new THREE.CylinderGeometry(0.32, 0.36, 1.2, 10);
+  private readonly proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 
   private readonly tableMaterial: THREE.ShaderMaterial;
   private readonly motesMaterial: THREE.ShaderMaterial;
+  private readonly motesGeo: THREE.BufferGeometry;
   private readonly frameMaterial: THREE.MeshStandardMaterial;
   private readonly trimMaterial: THREE.MeshStandardMaterial;
+  private readonly trayMaterial: THREE.MeshStandardMaterial;
   private readonly leftTray: THREE.Mesh;
   private readonly rightTray: THREE.Mesh;
+  private readonly labelMaterial: THREE.MeshBasicMaterial;
+  private labelPlane: THREE.Mesh | null = null;
 
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.SpotLight;
   private readonly ambientLight: THREE.HemisphereLight;
 
-  private readonly tiles = new Map<Square, TileVisual>();
-  private readonly tileMeshes: THREE.Mesh[] = [];
+  // Instanced board
+  private readonly tiles: THREE.InstancedMesh;
+  private readonly tileMaterial: THREE.ShaderMaterial;
+  private readonly stateA: THREE.InstancedBufferAttribute;
+  private readonly stateB: THREE.InstancedBufferAttribute;
+  private readonly targetA = new Float32Array(64 * 4);
+  private readonly targetB = new Float32Array(64 * 4);
+  private tilesSettled = false;
+
+  // Contact shadow blobs (one instanced draw)
+  private readonly blobs: THREE.InstancedMesh;
+  private readonly tmpMatrix = new THREE.Matrix4();
+  private readonly tmpQuat = new THREE.Quaternion();
+  private readonly tmpScale = new THREE.Vector3();
+  private readonly tmpPos = new THREE.Vector3();
+
   private readonly pieceGroup = new THREE.Group();
   private readonly deadPieceGroup = new THREE.Group();
+  private readonly deadPool: THREE.Mesh[] = [];
   private pieceVisuals: PieceVisual[] = [];
+  private dying: DyingPiece[] = [];
 
-  private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BOARD_TOP_Y + 0.52));
+  private readonly arrows: ArrowLayer;
+  private externalArrows: BoardArrow[] = [];
+  private userArrows: BoardArrow[] = [];
+  private userMarks = new Set<Square>();
+  private externalMarks = new Set<Square>();
+  private rightDragFrom: Square | null = null;
+
+  private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BOARD_TOP_Y + DRAG_LIFT));
   private readonly dragIntersect = new THREE.Vector3();
   private dragState: {
     piece: PieceVisual;
@@ -106,44 +186,72 @@ export class ChessScene {
 
   private targetShaderMode = 0.0;
   private currentShaderMode = 0.0;
+  private rainBoostTarget = 1;
   private hoveredSquare: Square | null = null;
-  private selectedSquare: Square | null = null;
-  private legalTargets = new Set<Square>();
-  private captureTargets = new Set<Square>();
+  private decor: BoardDecor = { selected: null, legalTargets: [], captureTargets: [] };
   private lastMove: { from: Square; to: Square } | null = null;
   private checkedKingSquare: Square | null = null;
+  private animSpeed = 1;
 
-  private cameraTransition: {
-    active: boolean;
-    targetPos: THREE.Vector3;
-    targetLook: THREE.Vector3;
-  } = {
+  private orientation: Color = 'w';
+  private preset: Exclude<CameraViewPreset, 'black'> = 'studio';
+  private locked = false;
+  private attract = false;
+  private insets = { left: 0, right: 0, top: 0, bottom: 0 };
+  private viewOffsetX = 0;
+  private viewOffsetTarget = 0;
+  private cameraTransition = {
     active: false,
-    targetPos: CAMERA_PRESETS.studio.pos.clone(),
-    targetLook: CAMERA_PRESETS.studio.target.clone(),
+    targetPos: WHITE_PRESETS.studio.pos.clone(),
+    targetLook: WHITE_PRESETS.studio.target.clone(),
+    targetFov: 40,
   };
 
+  // Quality / perf
+  private tierSetting: QualityTier = 'auto';
+  private tier: Exclude<QualityTier, 'auto'> = 'medium';
+  private dpr = 1;
+  private dprCeiling = 2;
+  private frameAccum = 0;
+  private frameCount = 0;
+  private goodWindows = 0;
+  private fpsEma = 60;
+  private renderMode: RenderMode = 'full';
+  private frameSkip = 0;
+  private shadowFrames = 4;
+
+  private pendingPointer: PointerEvent | null = null;
   private pointerDownPos = { x: 0, y: 0 };
   private rafId = 0;
   private disposed = false;
+  private interactive = true;
 
   constructor(
     container: HTMLElement,
     initialTheme: ThemeEntry,
     initialShader: ShaderPresetEntry,
     callbacks: ChessSceneCallbacks,
+    opts: { quality?: QualityTier } = {},
   ) {
     this.container = container;
     this.callbacks = callbacks;
+    this.tierSetting = opts.quality ?? 'auto';
+    this.tier = this.tierSetting === 'auto' ? this.guessTier() : this.tierSetting;
+    const cfg = TIER_CONFIG[this.tier];
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
+    this.dprCeiling = Math.min(window.devicePixelRatio || 1, cfg.maxDpr);
+    this.dpr = this.dprCeiling;
+    this.renderer.setPixelRatio(this.dpr);
+    const { w, h } = this.size();
+    this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     container.appendChild(this.renderer.domElement);
@@ -152,41 +260,51 @@ export class ChessScene {
     this.scene.background = new THREE.Color(initialTheme.tableBase);
     this.scene.fog = new THREE.FogExp2(initialTheme.tableBase, 0.022);
 
-    const aspect = (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(this.computeFov(aspect), aspect, 0.1, 100);
-    this.applyResponsiveCamera('studio', aspect);
+    // Image-based lighting gives the glaze real reflections (prefiltered once).
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.32;
+    pmrem.dispose();
+
+    const aspect = w / h;
+    this.camera = new THREE.PerspectiveCamera(this.computeFov(aspect), aspect, 0.1, 120);
+    const initial = this.presetPose('studio', aspect);
+    this.camera.position.copy(initial.pos);
+    this.cameraTransition.targetPos.copy(initial.pos);
+    this.cameraTransition.targetLook.copy(initial.target);
+    this.cameraTransition.targetFov = initial.fov;
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.maxPolarAngle = Math.PI * 0.46;
-    this.controls.minPolarAngle = 0.18;
+    this.controls.minPolarAngle = 0.0;
     this.controls.minDistance = 6.5;
-    this.controls.maxDistance = 24.0;
+    this.controls.maxDistance = 40.0;
     this.controls.enablePan = false;
-    this.controls.target.copy(CAMERA_PRESETS.studio.target);
-
-    // Cancel camera tween if the user grabs orbit manually
+    this.controls.autoRotateSpeed = 0.35;
+    this.controls.target.copy(initial.target);
     this.controls.addEventListener('start', () => {
       this.cameraTransition.active = false;
     });
 
-    // Lighting: key directional + soft back-rim separation light for dark pieces
+    // Lighting
     this.ambientLight = new THREE.HemisphereLight('#b7c9e6', initialTheme.tableBase, 0.72);
     this.scene.add(this.ambientLight);
 
     this.keyLight = new THREE.DirectionalLight(initialTheme.keyLightColor, 2.25);
     this.keyLight.position.set(6.5, 11.5, 5.5);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.mapSize.set(cfg.shadow, cfg.shadow);
     this.keyLight.shadow.camera.near = 2;
     this.keyLight.shadow.camera.far = 28;
-    const d = 6.2;
+    const d = 6.6;
     this.keyLight.shadow.camera.left = -d;
     this.keyLight.shadow.camera.right = d;
     this.keyLight.shadow.camera.top = d;
     this.keyLight.shadow.camera.bottom = -d;
     this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
     const backFillLight = new THREE.DirectionalLight('#6b98f2', 0.9);
@@ -197,14 +315,14 @@ export class ChessScene {
     this.rimLight.position.set(-7.5, 9.6, -7.8);
     this.scene.add(this.rimLight);
 
-    // Table surface GLSL shader plane
+    // Table GLSL plane. Drawn last among opaques so pixels hidden by the board are depth-rejected.
     const initialMode = initialTheme.shaderMode === 'kiln' ? 1.0 : 0.0;
     this.targetShaderMode = initialMode;
     this.currentShaderMode = initialMode;
-
     this.tableMaterial = new THREE.ShaderMaterial({
       vertexShader: TABLE_CAUSTICS_VERTEX,
       fragmentShader: TABLE_CAUSTICS_FRAGMENT,
+      defines: { QUALITY: cfg.quality },
       uniforms: {
         uTime: { value: 0 },
         uShaderMode: { value: initialMode },
@@ -219,14 +337,16 @@ export class ChessScene {
         uActiveIntensity: { value: 0 },
         uCheckWorldPos: { value: new THREE.Vector3(0, 0, 0) },
         uCheckIntensity: { value: 0 },
+        uRainBoost: { value: 1 },
       },
     });
     const tablePlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), this.tableMaterial);
     tablePlane.rotation.x = -Math.PI * 0.5;
     tablePlane.position.y = -0.08;
+    tablePlane.renderOrder = 10;
     this.scene.add(tablePlane);
 
-    // Board plinth & bevel trim
+    // Plinth, bevel trim and a chamfered lip
     this.frameMaterial = new THREE.MeshStandardMaterial({
       color: new THREE.Color(initialTheme.darkSquare).multiplyScalar(0.85),
       roughness: 0.24,
@@ -248,33 +368,101 @@ export class ChessScene {
     const trim = new THREE.Mesh(new THREE.BoxGeometry(8.94, 0.04, 8.94), this.trimMaterial);
     trim.position.y = 0.04;
     this.scene.add(trim);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(8.16, 0.012, 8.16), this.trimMaterial);
+    lip.position.y = BOARD_TOP_Y - 0.075;
+    this.scene.add(lip);
 
-    // Side graveyard trays (shown once each side captures pieces)
-    const trayMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(initialTheme.darkSquare).multiplyScalar(0.75),
-      roughness: 0.88,
-      metalness: 0.05,
+    // Graveyard trays: low, slim slabs that grow a second column only when needed.
+    this.trayMaterial = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(initialTheme.darkSquare).multiplyScalar(0.7),
+      roughness: 0.55,
+      metalness: 0.2,
     });
-    const trayGeo = new THREE.BoxGeometry(1.45, 0.06, 7.4);
-    this.leftTray = new THREE.Mesh(trayGeo, trayMat);
-    this.leftTray.position.set(-5.5, -0.05, 0);
+    const trayGeo = new THREE.BoxGeometry(1, 0.035, 7.3);
+    this.leftTray = new THREE.Mesh(trayGeo, this.trayMaterial);
     this.leftTray.receiveShadow = true;
     this.leftTray.visible = false;
     this.scene.add(this.leftTray);
-
-    this.rightTray = new THREE.Mesh(trayGeo, trayMat);
-    this.rightTray.position.set(5.5, -0.05, 0);
+    this.rightTray = new THREE.Mesh(trayGeo, this.trayMaterial);
     this.rightTray.receiveShadow = true;
     this.rightTray.visible = false;
     this.scene.add(this.rightTray);
 
-    this.buildBoardCoordinates();
+    // Coordinates: one atlas plane (was 32 meshes).
+    this.labelMaterial = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const labelPlane = new THREE.Mesh(new THREE.PlaneGeometry(8.88, 8.88), this.labelMaterial);
+    labelPlane.rotation.x = -Math.PI * 0.5;
+    labelPlane.position.y = 0.105;
+    labelPlane.renderOrder = 3;
+    this.labelPlane = labelPlane;
+    this.scene.add(labelPlane);
+    this.drawCoordinateAtlas();
+    void document.fonts?.ready.then(() => this.drawCoordinateAtlas());
 
-    // 64 GLSL-shaded tiles
-    this.buildBoardTiles(initialTheme, initialShader);
+    // Instanced tiles
+    const tileGeo = new THREE.BoxGeometry(TILE_SIZE * 0.985, 0.08, TILE_SIZE * 0.985);
+    this.stateA = new THREE.InstancedBufferAttribute(new Float32Array(64 * 4), 4);
+    this.stateB = new THREE.InstancedBufferAttribute(new Float32Array(64 * 4), 4);
+    this.stateA.setUsage(THREE.DynamicDrawUsage);
+    this.stateB.setUsage(THREE.DynamicDrawUsage);
+    const light = new Float32Array(64);
+    this.tileMaterial = new THREE.ShaderMaterial({
+      vertexShader: BOARD_TILE_VERTEX,
+      fragmentShader: BOARD_TILE_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uShaderMode: { value: initialMode },
+        uLightColor: { value: new THREE.Color(initialTheme.lightSquare) },
+        uDarkColor: { value: new THREE.Color(initialTheme.darkSquare) },
+        uAccentColor: { value: new THREE.Color(initialTheme.accentColor) },
+        uKeyLightColor: { value: new THREE.Color(initialTheme.keyLightColor) },
+        uGrainStrength: { value: initialShader.grainStrength },
+        uRoughness: { value: initialTheme.glazeRoughness },
+        uShowLegal: { value: 1 },
+      },
+    });
+    this.tiles = new THREE.InstancedMesh(tileGeo, this.tileMaterial, 64);
+    for (let rank = 0; rank < 8; rank++) {
+      for (let file = 0; file < 8; file++) {
+        const idx = rank * 8 + file;
+        const pos = squareToWorld(coordsToSquare(file, rank));
+        this.tmpMatrix.makeTranslation(pos.x, BOARD_TOP_Y - 0.04, pos.z);
+        this.tiles.setMatrixAt(idx, this.tmpMatrix);
+        light[idx] = (file + rank) % 2 === 1 ? 1 : 0;
+      }
+    }
+    tileGeo.setAttribute('aStateA', this.stateA);
+    tileGeo.setAttribute('aStateB', this.stateB);
+    tileGeo.setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 1));
+    this.tiles.instanceMatrix.needsUpdate = true;
+    this.tiles.computeBoundingSphere();
+    this.scene.add(this.tiles);
 
-    // Piece materials + geometries
-    this.geometries = createPieceGeometries();
+    const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 8.0), new THREE.ShadowMaterial({ opacity: 0.42 }));
+    shadowCatcher.rotation.x = -Math.PI * 0.5;
+    shadowCatcher.position.y = BOARD_TOP_Y + 0.002;
+    shadowCatcher.receiveShadow = true;
+    shadowCatcher.renderOrder = 2;
+    this.scene.add(shadowCatcher);
+
+    // Contact shadow blobs
+    const blobGeo = new THREE.PlaneGeometry(1, 1);
+    blobGeo.rotateX(-Math.PI / 2);
+    this.blobs = new THREE.InstancedMesh(
+      blobGeo,
+      new THREE.MeshBasicMaterial({ map: makeBlobTexture(), transparent: true, depthWrite: false, opacity: 0.55 }),
+      48,
+    );
+    this.blobs.count = 0;
+    this.blobs.renderOrder = 3;
+    this.blobs.frustumCulled = false;
+    this.scene.add(this.blobs);
+
+    this.arrows = new ArrowLayer(BOARD_TOP_Y + 0.012);
+    this.scene.add(this.arrows.group);
+
+    // Pieces
+    this.geometries = createPieceGeometries(cfg.lathe);
     this.pieceUniforms = {
       uRimColor: { value: new THREE.Color(initialTheme.keyLightColor) },
       uFresnelPower: { value: initialShader.fresnelPower },
@@ -282,157 +470,90 @@ export class ChessScene {
       uHighlight: { value: 0 },
       uIsWhite: { value: 1 },
     };
-
-    this.whitePieceMat = createCeramicPieceMaterial(
-      initialTheme.whitePiece,
-      initialTheme.glazeRoughness,
-      true,
-      this.pieceUniforms,
-    );
+    this.whitePieceMat = createCeramicPieceMaterial(initialTheme.whitePiece, initialTheme.glazeRoughness, true, this.pieceUniforms);
     this.blackPieceMat = createCeramicPieceMaterial(
       initialTheme.blackPiece,
       Math.min(0.65, initialTheme.glazeRoughness + 0.14),
       false,
       this.pieceUniforms,
     );
-
+    this.dissolve = { uDissolve: { value: 0 }, uEmberColor: { value: new THREE.Color(initialTheme.accentColor) } };
+    this.dyingWhiteMat = createCeramicPieceMaterial(initialTheme.whitePiece, initialTheme.glazeRoughness, true, this.pieceUniforms, this.dissolve);
+    this.dyingBlackMat = createCeramicPieceMaterial(
+      initialTheme.blackPiece,
+      Math.min(0.65, initialTheme.glazeRoughness + 0.14),
+      false,
+      this.pieceUniforms,
+      this.dissolve,
+    );
     this.scene.add(this.pieceGroup);
     this.scene.add(this.deadPieceGroup);
 
-    // Atmospheric rain/kiln motes shader
-    this.motesMaterial = this.buildAtmosphericMotes(initialTheme, initialShader);
+    const motes = this.buildAtmosphericMotes(initialTheme, initialShader);
+    this.motesMaterial = motes.mat;
+    this.motesGeo = motes.geo;
+    this.motesGeo.setDrawRange(0, cfg.motes);
 
-    // Event bindings
     this.bindEvents();
     this.animate();
   }
 
-  private buildBoardCoordinates(): void {
-    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-    const ranks = ['1', '2', '3', '4', '5', '6', '7', '8'];
+  // ---------------------------------------------------------------- setup helpers
 
-    const makeLabelTexture = (text: string) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 64;
-      canvas.height = 64;
-      const ctx = canvas.getContext('2d')!;
-      ctx.clearRect(0, 0, 64, 64);
-      ctx.fillStyle = 'rgba(220, 228, 240, 0.55)';
-      ctx.font = '500 30px "Fragment Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, 32, 32);
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.needsUpdate = true;
-      return tex;
+  private size(): { w: number; h: number } {
+    return {
+      w: this.container.clientWidth || window.innerWidth,
+      h: this.container.clientHeight || window.innerHeight,
     };
+  }
 
-    const labelGeo = new THREE.PlaneGeometry(0.32, 0.32);
+  private guessTier(): Exclude<QualityTier, 'auto'> {
+    const cores = navigator.hardwareConcurrency || 4;
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    if (mobile || cores <= 4) return 'medium';
+    return 'high';
+  }
 
+  private drawCoordinateAtlas(): void {
+    const S = 1024;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = S;
+    const ctx = canvas.getContext('2d')!;
+    const toPx = (world: number) => ((world + 4.44) / 8.88) * S;
+    ctx.fillStyle = 'rgba(220, 228, 240, 0.55)';
+    ctx.font = '500 30px "Fragment Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const files = 'abcdefgh';
+    const draw = (text: string, x: number, y: number, flip: boolean) => {
+      ctx.save();
+      ctx.translate(x, y);
+      if (flip) ctx.rotate(Math.PI);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
     for (let i = 0; i < 8; i++) {
-      const x = i * TILE_SIZE - BOARD_OFFSET;
-      const fileMat = new THREE.MeshBasicMaterial({
-        map: makeLabelTexture(files[i]),
-        transparent: true,
-        depthWrite: false,
-      });
-      const south = new THREE.Mesh(labelGeo, fileMat);
-      south.rotation.x = -Math.PI * 0.5;
-      south.position.set(x, 0.105, 4.22);
-      this.scene.add(south);
-
-      const north = new THREE.Mesh(labelGeo, fileMat);
-      north.rotation.x = -Math.PI * 0.5;
-      north.rotation.z = Math.PI;
-      north.position.set(x, 0.105, -4.22);
-      this.scene.add(north);
-
-      const z = (7 - i) * TILE_SIZE - BOARD_OFFSET;
-      const rankMat = new THREE.MeshBasicMaterial({
-        map: makeLabelTexture(ranks[i]),
-        transparent: true,
-        depthWrite: false,
-      });
-      const west = new THREE.Mesh(labelGeo, rankMat);
-      west.rotation.x = -Math.PI * 0.5;
-      west.position.set(-4.22, 0.105, z);
-      this.scene.add(west);
-
-      const east = new THREE.Mesh(labelGeo, rankMat);
-      east.rotation.x = -Math.PI * 0.5;
-      east.rotation.z = Math.PI;
-      east.position.set(4.22, 0.105, z);
-      this.scene.add(east);
+      const x = toPx(i * TILE_SIZE - BOARD_OFFSET);
+      draw(files[i], x, toPx(4.22), false);
+      draw(files[i], x, toPx(-4.22), true);
+      const z = toPx((7 - i) * TILE_SIZE - BOARD_OFFSET);
+      draw(String(i + 1), toPx(-4.22), z, false);
+      draw(String(i + 1), toPx(4.22), z, true);
     }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this.labelMaterial.map?.dispose();
+    this.labelMaterial.map = tex;
+    this.labelMaterial.needsUpdate = true;
   }
 
-  private buildBoardTiles(theme: ThemeEntry, shader: ShaderPresetEntry): void {
-    const tileGeo = new THREE.BoxGeometry(TILE_SIZE * 0.985, 0.08, TILE_SIZE * 0.985);
-    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-    const mode = theme.shaderMode === 'kiln' ? 1.0 : 0.0;
-
-    for (let rank = 0; rank < 8; rank++) {
-      for (let file = 0; file < 8; file++) {
-        const square = `${files[file]}${rank + 1}` as Square;
-        const isLight = (file + rank) % 2 === 1;
-        const baseColor = isLight ? theme.lightSquare : theme.darkSquare;
-
-        const material = new THREE.ShaderMaterial({
-          vertexShader: BOARD_TILE_VERTEX,
-          fragmentShader: BOARD_TILE_FRAGMENT,
-          uniforms: {
-            uTime: { value: 0 },
-            uShaderMode: { value: mode },
-            uBaseColor: { value: new THREE.Color(baseColor) },
-            uAccentColor: { value: new THREE.Color(theme.accentColor) },
-            uKeyLightColor: { value: new THREE.Color(theme.keyLightColor) },
-            uIsLightSquare: { value: isLight ? 1.0 : 0.0 },
-            uSelected: { value: 0 },
-            uLegalMove: { value: 0 },
-            uCaptureTarget: { value: 0 },
-            uLastMove: { value: 0 },
-            uInCheck: { value: 0 },
-            uHover: { value: 0 },
-            uGrainStrength: { value: shader.grainStrength },
-            uRoughness: { value: theme.glazeRoughness },
-          },
-        });
-
-        const mesh = new THREE.Mesh(tileGeo, material);
-        const pos = squareToWorld(square);
-        mesh.position.set(pos.x, BOARD_TOP_Y - 0.04, pos.z);
-        mesh.userData.square = square;
-
-        this.scene.add(mesh);
-        this.tileMeshes.push(mesh);
-        this.tiles.set(square, {
-          square,
-          isLight,
-          mesh,
-          material,
-          worldPos: pos.clone(),
-        });
-      }
-    }
-
-    // Invisible shadow-catcher plane right atop tiles so PBR piece shadows land crisply over the GLSL tiles
-    const shadowCatcher = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.0, 8.0),
-      new THREE.ShadowMaterial({ opacity: 0.42 }),
-    );
-    shadowCatcher.rotation.x = -Math.PI * 0.5;
-    shadowCatcher.position.y = BOARD_TOP_Y + 0.002;
-    shadowCatcher.receiveShadow = true;
-    this.scene.add(shadowCatcher);
-  }
-
-  private buildAtmosphericMotes(theme: ThemeEntry, shader: ShaderPresetEntry): THREE.ShaderMaterial {
+  private buildAtmosphericMotes(theme: ThemeEntry, shader: ShaderPresetEntry): { mat: THREE.ShaderMaterial; geo: THREE.BufferGeometry } {
     const count = 220;
     const positions = new Float32Array(count * 3);
     const phases = new Float32Array(count);
     const speeds = new Float32Array(count);
     const scales = new Float32Array(count);
-
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 18;
       positions[i * 3 + 1] = Math.random() * 8.5;
@@ -441,13 +562,11 @@ export class ChessScene {
       speeds[i] = 0.5 + Math.random() * 1.1;
       scales[i] = 0.6 + Math.random() * 1.4;
     }
-
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
     geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
     geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
-
     const mat = new THREE.ShaderMaterial({
       vertexShader: MOTES_VERTEX,
       fragmentShader: MOTES_FRAGMENT,
@@ -462,11 +581,13 @@ export class ChessScene {
         uKeyLightColor: { value: new THREE.Color(theme.keyLightColor) },
       },
     });
-
     const points = new THREE.Points(geo, mat);
+    points.renderOrder = 20;
     this.scene.add(points);
-    return mat;
+    return { mat, geo };
   }
+
+  // ---------------------------------------------------------------- input
 
   private bindEvents(): void {
     const dom = this.renderer.domElement;
@@ -474,8 +595,11 @@ export class ChessScene {
     dom.addEventListener('pointermove', this.handlePointerMove);
     dom.addEventListener('pointerup', this.handlePointerUp);
     dom.addEventListener('pointercancel', this.handlePointerUp);
+    dom.addEventListener('contextmenu', this.preventContext);
     window.addEventListener('resize', this.handleResize);
   }
+
+  private preventContext = (e: Event) => e.preventDefault();
 
   private updatePointer(e: PointerEvent): void {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -486,9 +610,10 @@ export class ChessScene {
   private pickTileOnly(e: PointerEvent): Square | null {
     this.updatePointer(e);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const tileHits = this.raycaster.intersectObjects(this.tileMeshes, false);
-    if (tileHits.length > 0) {
-      return (tileHits[0].object.userData.square as Square | undefined) ?? null;
+    const hits = this.raycaster.intersectObject(this.tiles, false);
+    if (hits.length && hits[0].instanceId !== undefined) {
+      const idx = hits[0].instanceId;
+      return coordsToSquare(idx % 8, Math.floor(idx / 8));
     }
     return null;
   }
@@ -496,96 +621,114 @@ export class ChessScene {
   private pickSquare(e: PointerEvent): { square: Square | null; piece?: PieceVisual } {
     this.updatePointer(e);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-
-    const pieceMeshes = this.pieceVisuals.map((p) => p.mesh);
-    const pieceHits = this.raycaster.intersectObjects(pieceMeshes, false);
-    if (pieceHits.length > 0) {
-      const hitMesh = pieceHits[0].object as THREE.Mesh;
-      const pv = this.pieceVisuals.find((p) => p.mesh === hitMesh);
+    // Low-poly invisible proxies instead of the sculpted meshes.
+    const proxies = this.pieceVisuals.map((p) => p.mesh.children[0]).filter(Boolean);
+    const hits = this.raycaster.intersectObjects(proxies, false);
+    if (hits.length) {
+      const proxy = hits[0].object;
+      const pv = this.pieceVisuals.find((p) => p.mesh.children[0] === proxy);
       if (pv) return { square: pv.square, piece: pv };
     }
-
-    const tileHits = this.raycaster.intersectObjects(this.tileMeshes, false);
-    if (tileHits.length > 0) {
-      const sq = tileHits[0].object.userData.square as Square | undefined;
-      if (sq) return { square: sq };
+    const tile = this.raycaster.intersectObject(this.tiles, false);
+    if (tile.length && tile[0].instanceId !== undefined) {
+      const idx = tile[0].instanceId;
+      return { square: coordsToSquare(idx % 8, Math.floor(idx / 8)) };
     }
-
     return { square: null };
   }
 
   private handlePointerDown = (e: PointerEvent): void => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'mouse' && e.button === 2) {
+      this.rightDragFrom = this.pickTileOnly(e);
+      return;
+    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    // Left click clears hand-drawn annotations, as on chess.com.
+    if (this.userArrows.length || this.userMarks.size) {
+      this.userArrows = [];
+      this.userMarks.clear();
+      this.refreshAnnotations(true);
+    }
+    if (!this.interactive) return;
 
     const { piece } = this.pickSquare(e);
     if (piece && this.callbacks.canDragPiece?.(piece.square, piece.color)) {
-      const wasAlreadySelected = this.selectedSquare === piece.square;
+      const wasAlreadySelected = this.decor.selected === piece.square;
       this.controls.enabled = false;
       try {
         this.renderer.domElement.setPointerCapture(e.pointerId);
       } catch {
-        /* ignore if unsupported */
+        /* unsupported */
       }
-      this.dragState = {
-        piece,
-        fromSquare: piece.square,
-        wasAlreadySelected,
-        hasDragged: false,
-        hoverTarget: piece.square,
-      };
+      this.dragState = { piece, fromSquare: piece.square, wasAlreadySelected, hasDragged: false, hoverTarget: piece.square };
       this.renderer.domElement.style.cursor = 'grabbing';
       this.callbacks.onPieceInspect?.(piece.type, piece.color, piece.square);
-      if (!wasAlreadySelected) {
-        this.callbacks.onPieceDragStart?.(piece.square);
-      }
+      if (!wasAlreadySelected) this.callbacks.onPieceDragStart?.(piece.square);
     }
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
+    // Coalesce: picking happens at most once per frame in animate().
+    this.pendingPointer = e;
+  };
+
+  private processPointerMove(e: PointerEvent): void {
     if (this.dragState) {
       const dx = e.clientX - this.pointerDownPos.x;
       const dy = e.clientY - this.pointerDownPos.y;
-      if (!this.dragState.hasDragged && Math.hypot(dx, dy) > 5) {
-        this.dragState.hasDragged = true;
-      }
-
+      if (!this.dragState.hasDragged && Math.hypot(dx, dy) > 5) this.dragState.hasDragged = true;
       if (this.dragState.hasDragged) {
         this.updatePointer(e);
         this.raycaster.setFromCamera(this.pointer, this.camera);
         if (this.raycaster.ray.intersectPlane(this.dragPlane, this.dragIntersect)) {
-          const clampedX = THREE.MathUtils.clamp(this.dragIntersect.x, -4.3, 4.3);
-          const clampedZ = THREE.MathUtils.clamp(this.dragIntersect.z, -4.3, 4.3);
-          this.dragState.piece.mesh.position.set(clampedX, BOARD_TOP_Y + 0.52, clampedZ);
+          const x = THREE.MathUtils.clamp(this.dragIntersect.x, -4.3, 4.3);
+          const z = THREE.MathUtils.clamp(this.dragIntersect.z, -4.3, 4.3);
+          this.dragState.piece.mesh.position.set(x, BOARD_TOP_Y + DRAG_LIFT, z);
           this.dragState.piece.isAnimating = false;
-          this.tableMaterial.uniforms.uActiveWorldPos.value.set(clampedX, BOARD_TOP_Y, clampedZ);
+          this.tableMaterial.uniforms.uActiveWorldPos.value.set(x, BOARD_TOP_Y, z);
           this.tableMaterial.uniforms.uActiveIntensity.value = 1.0;
+          this.shadowFrames = Math.max(this.shadowFrames, 2);
         }
-        const overSquare = this.pickTileOnly(e);
-        this.hoveredSquare = overSquare;
-        this.dragState.hoverTarget = overSquare;
+        const over = this.pickTileOnly(e);
+        this.setHover(over);
+        this.dragState.hoverTarget = over;
       }
       return;
     }
-
     const { square } = this.pickSquare(e);
-    this.hoveredSquare = square;
-    this.renderer.domElement.style.cursor = square ? 'pointer' : 'grab';
-  };
+    this.setHover(square);
+    this.renderer.domElement.style.cursor = square ? 'pointer' : this.locked ? 'default' : 'grab';
+  }
 
   private handlePointerUp = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' && e.button === 2) {
+      const to = this.pickTileOnly(e);
+      const from = this.rightDragFrom;
+      this.rightDragFrom = null;
+      if (!from || !to) return;
+      if (from === to) {
+        if (this.userMarks.has(to)) this.userMarks.delete(to);
+        else this.userMarks.add(to);
+      } else {
+        const idx = this.userArrows.findIndex((a) => a.from === from && a.to === to);
+        if (idx >= 0) this.userArrows.splice(idx, 1);
+        else this.userArrows.push({ from, to, color: this.accentHex(), opacity: 0.78 });
+      }
+      this.refreshAnnotations(true);
+      return;
+    }
+
     if (this.dragState) {
       const drag = this.dragState;
       this.dragState = null;
-      this.controls.enabled = true;
+      this.controls.enabled = !this.locked;
       try {
-        if (this.renderer.domElement.hasPointerCapture(e.pointerId)) {
-          this.renderer.domElement.releasePointerCapture(e.pointerId);
-        }
+        if (this.renderer.domElement.hasPointerCapture(e.pointerId)) this.renderer.domElement.releasePointerCapture(e.pointerId);
       } catch {
         /* ignore */
       }
-
       if (drag.hasDragged) {
         const dropSquare = this.pickTileOnly(e) ?? drag.hoverTarget;
         let accepted = false;
@@ -601,148 +744,363 @@ export class ChessScene {
         this.renderer.domElement.style.cursor = dropSquare ? 'pointer' : 'grab';
         return;
       }
-
-      // Short tap/click on an already-selected piece toggles it off
-      if (drag.wasAlreadySelected) {
-        this.callbacks.onSquareClick(drag.fromSquare);
-      }
+      if (drag.wasAlreadySelected) this.callbacks.onSquareClick(drag.fromSquare);
       this.renderer.domElement.style.cursor = 'pointer';
       return;
     }
 
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const dx = e.clientX - this.pointerDownPos.x;
     const dy = e.clientY - this.pointerDownPos.y;
     if (Math.hypot(dx, dy) > 6) return;
-
+    if (!this.interactive) return;
     const { square, piece } = this.pickSquare(e);
     if (!square) return;
-    if (piece && this.callbacks.onPieceInspect) {
-      this.callbacks.onPieceInspect(piece.type, piece.color, piece.square);
-    }
+    if (piece) this.callbacks.onPieceInspect?.(piece.type, piece.color, piece.square);
     this.callbacks.onSquareClick(square);
   };
 
+  private setHover(sq: Square | null): void {
+    if (sq === this.hoveredSquare) return;
+    this.hoveredSquare = sq;
+    this.refreshTileTargets();
+  }
+
+  private accentHex(): string {
+    return `#${(this.tileMaterial.uniforms.uAccentColor.value as THREE.Color).getHexString()}`;
+  }
+
+  private refreshAnnotations(fromUser = false): void {
+    this.arrows.set([...this.externalArrows, ...this.userArrows]);
+    this.refreshTileTargets();
+    if (fromUser) this.callbacks.onAnnotate?.(this.userArrows.slice(), [...this.userMarks]);
+  }
+
+  // ---------------------------------------------------------------- camera
+
   private computeFov(aspect: number): number {
-    // Expand vertical FOV cleanly on portrait screens so all 8 board files remain visible.
     if (aspect >= 1.0) return 40;
     return Math.min(72, Math.round(42 / Math.max(aspect, 0.56)));
   }
 
-  private getScaledPreset(preset: CameraViewPreset, aspect: number): { pos: THREE.Vector3; target: THREE.Vector3 } {
-    const base = CAMERA_PRESETS[preset];
-    if (aspect >= 0.85) {
-      return { pos: base.pos.clone(), target: base.target.clone() };
-    }
-    const zoomOut = Math.min(1.55, 0.92 / Math.max(aspect, 0.45));
-    const offset = base.pos.clone().sub(base.target).multiplyScalar(zoomOut);
-    return {
-      pos: base.target.clone().add(offset),
-      target: base.target.clone(),
-    };
+  /** Aspect of the area actually available to the board (viewport minus docked panels). */
+  private stageAspect(): number {
+    const { w, h } = this.size();
+    const availW = Math.max(200, w - this.insets.left - this.insets.right);
+    const availH = Math.max(200, h - this.insets.top - this.insets.bottom);
+    return availW / availH;
   }
 
-  private applyResponsiveCamera(preset: CameraViewPreset, aspect: number): void {
-    const { pos, target } = this.getScaledPreset(preset, aspect);
-    this.camera.position.copy(pos);
-    this.cameraTransition.targetPos.copy(pos);
-    this.cameraTransition.targetLook.copy(target);
+  private presetPose(preset: Exclude<CameraViewPreset, 'black'>, aspect: number): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
+    const base = WHITE_PRESETS[preset];
+    const flip = this.orientation === 'b' ? -1 : 1;
+    const pos = new THREE.Vector3(base.pos.x * flip, base.pos.y, base.pos.z * flip);
+    const target = new THREE.Vector3(base.target.x * flip, base.target.y, base.target.z * flip);
+    let fov = this.computeFov(aspect) * (base.fovMul ?? 1);
+    if (aspect < 0.85) {
+      const zoomOut = Math.min(1.55, 0.92 / Math.max(aspect, 0.45));
+      pos.copy(target.clone().add(pos.clone().sub(target).multiplyScalar(zoomOut)));
+    }
+    if (preset === 'flat' && aspect < 1) fov = Math.min(40, fov / Math.max(aspect, 0.5));
+    return { pos, target, fov };
+  }
+
+  private applyCameraConstraints(): void {
+    const flat = this.preset === 'flat';
+    this.controls.maxDistance = flat ? 60 : 24;
+    this.controls.enableRotate = !this.locked && !flat;
+    this.controls.enableZoom = !this.locked;
+    this.controls.enabled = !this.locked && !this.dragState;
+    this.controls.autoRotate = this.attract && !this.locked && !flat;
+  }
+
+  setCameraPreset(preset: CameraViewPreset): void {
+    if (preset === 'black') {
+      this.orientation = 'b';
+      preset = 'studio';
+    }
+    this.preset = preset;
+    const pose = this.presetPose(preset, this.stageAspect());
+    this.cameraTransition = { active: true, targetPos: pose.pos, targetLook: pose.target, targetFov: pose.fov };
+    this.applyCameraConstraints();
+  }
+
+  getCameraPreset(): Exclude<CameraViewPreset, 'black'> {
+    return this.preset;
+  }
+
+  setOrientation(color: Color): void {
+    if (this.orientation === color) return;
+    this.orientation = color;
+    this.setCameraPreset(this.preset);
+  }
+
+  getOrientation(): Color {
+    return this.orientation;
+  }
+
+  /** Locks the camera on the current preset: no orbit or zoom until unlocked. */
+  setCameraLocked(locked: boolean): void {
+    this.locked = locked;
+    if (locked) this.setCameraPreset(this.preset);
+    this.applyCameraConstraints();
+  }
+
+  isCameraLocked(): boolean {
+    return this.locked;
+  }
+
+  /** Slow showcase orbit for the home screen. */
+  setAttract(on: boolean): void {
+    this.attract = on;
+    this.applyCameraConstraints();
+    if (!on) this.setCameraPreset(this.preset);
+  }
+
+  /** Screen space covered by docked UI; the board recentres in what remains. */
+  setStageInsets(insets: Partial<{ left: number; right: number; top: number; bottom: number }>): void {
+    this.insets = { ...this.insets, ...insets };
+    this.viewOffsetTarget = (this.insets.right - this.insets.left) / 2;
+    this.setCameraPreset(this.preset);
+  }
+
+  private applyViewOffset(): void {
+    const { w, h } = this.size();
+    if (Math.abs(this.viewOffsetX) < 0.5) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(w, h, this.viewOffsetX, 0, w, h);
   }
 
   private handleResize = (): void => {
     if (this.disposed) return;
-    const w = this.container.clientWidth || window.innerWidth;
-    const h = this.container.clientHeight || window.innerHeight;
-    const aspect = w / h;
-    this.camera.aspect = aspect;
-    this.camera.fov = this.computeFov(aspect);
-    this.camera.updateProjectionMatrix();
+    const { w, h } = this.size();
+    this.camera.aspect = w / h;
     this.renderer.setSize(w, h);
+    this.applyViewOffset();
+    this.camera.updateProjectionMatrix();
+    this.setCameraPreset(this.preset);
   };
+
+  // ---------------------------------------------------------------- appearance
 
   applyTheme(theme: ThemeEntry): void {
     this.targetShaderMode = theme.shaderMode === 'kiln' ? 1.0 : 0.0;
-
     const bg = new THREE.Color(theme.tableBase);
     this.scene.background = bg;
-    if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.color.copy(bg);
-    }
+    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.copy(bg);
 
     this.tableMaterial.uniforms.uTableBase.value.set(theme.tableBase);
     this.tableMaterial.uniforms.uAccentColor.value.set(theme.accentColor);
     this.tableMaterial.uniforms.uKeyLightColor.value.set(theme.keyLightColor);
-
     this.keyLight.color.set(theme.keyLightColor);
     this.rimLight.color.set(theme.keyLightColor);
+    this.ambientLight.groundColor.set(theme.tableBase);
 
     this.frameMaterial.color.set(theme.darkSquare).multiplyScalar(0.85);
+    this.trayMaterial.color.set(theme.darkSquare).multiplyScalar(0.7);
     this.trimMaterial.color.set(theme.accentColor).multiplyScalar(0.62);
     this.trimMaterial.emissive.set(theme.accentColor);
 
-    this.whitePieceMat.color.set(theme.whitePiece);
-    this.whitePieceMat.roughness = theme.glazeRoughness;
-    this.blackPieceMat.color.set(theme.blackPiece);
-    this.blackPieceMat.roughness = Math.min(0.65, theme.glazeRoughness + 0.14);
-
+    for (const [mat, color, rough] of [
+      [this.whitePieceMat, theme.whitePiece, theme.glazeRoughness],
+      [this.dyingWhiteMat, theme.whitePiece, theme.glazeRoughness],
+      [this.blackPieceMat, theme.blackPiece, Math.min(0.65, theme.glazeRoughness + 0.14)],
+      [this.dyingBlackMat, theme.blackPiece, Math.min(0.65, theme.glazeRoughness + 0.14)],
+    ] as const) {
+      mat.color.set(color);
+      mat.roughness = rough;
+    }
+    this.dissolve.uEmberColor.value.set(theme.accentColor);
     this.pieceUniforms.uRimColor.value.set(theme.keyLightColor);
     this.pieceUniforms.uCrackleIntensity.value = theme.crackleIntensity;
 
     this.motesMaterial.uniforms.uAccentColor.value.set(theme.accentColor);
     this.motesMaterial.uniforms.uKeyLightColor.value.set(theme.keyLightColor);
 
-    for (const tile of this.tiles.values()) {
-      tile.material.uniforms.uBaseColor.value.set(tile.isLight ? theme.lightSquare : theme.darkSquare);
-      tile.material.uniforms.uAccentColor.value.set(theme.accentColor);
-      tile.material.uniforms.uKeyLightColor.value.set(theme.keyLightColor);
-      tile.material.uniforms.uRoughness.value = theme.glazeRoughness;
-    }
+    const u = this.tileMaterial.uniforms;
+    u.uLightColor.value.set(theme.lightSquare);
+    u.uDarkColor.value.set(theme.darkSquare);
+    u.uAccentColor.value.set(theme.accentColor);
+    u.uKeyLightColor.value.set(theme.keyLightColor);
+    u.uRoughness.value = theme.glazeRoughness;
+    this.userArrows = this.userArrows.map((a) => ({ ...a, color: theme.accentColor }));
+    this.refreshAnnotations();
   }
 
   applyShaderPreset(preset: ShaderPresetEntry): void {
-    this.tableMaterial.uniforms.uRippleAmplitude.value = preset.rippleAmplitude;
-    this.tableMaterial.uniforms.uRippleFrequency.value = preset.rippleFrequency;
-    this.tableMaterial.uniforms.uCausticIntensity.value = preset.causticIntensity;
-    this.tableMaterial.uniforms.uGrainStrength.value = preset.grainStrength;
-
+    const t = this.tableMaterial.uniforms;
+    t.uRippleAmplitude.value = preset.rippleAmplitude;
+    t.uRippleFrequency.value = preset.rippleFrequency;
+    t.uCausticIntensity.value = preset.causticIntensity;
+    t.uGrainStrength.value = preset.grainStrength;
     this.pieceUniforms.uFresnelPower.value = preset.fresnelPower;
     this.motesMaterial.uniforms.uDensity.value = preset.emberDensity;
+    this.tileMaterial.uniforms.uGrainStrength.value = preset.grainStrength;
+  }
 
-    for (const tile of this.tiles.values()) {
-      tile.material.uniforms.uGrainStrength.value = preset.grainStrength;
+  /** 1 = calm; up to ~2.2 for time scrambles or wild evaluation swings. */
+  setAtmosphereIntensity(boost: number): void {
+    this.rainBoostTarget = THREE.MathUtils.clamp(boost, 0.6, 2.4);
+  }
+
+  setShowCoordinates(show: boolean): void {
+    if (this.labelPlane) this.labelPlane.visible = show;
+  }
+
+  setShowLegalMoves(show: boolean): void {
+
+    this.tileMaterial.uniforms.uShowLegal.value = show ? 1 : 0;
+  }
+
+  setAnimationSpeed(mult: number): void {
+    this.animSpeed = THREE.MathUtils.clamp(mult, 0.25, 4);
+  }
+
+  setInteractive(on: boolean): void {
+    this.interactive = on;
+  }
+
+  setExternalArrows(arrows: BoardArrow[], marks: Square[] = []): void {
+    this.externalArrows = arrows;
+    this.externalMarks = new Set(marks);
+    this.refreshAnnotations();
+  }
+
+  clearUserAnnotations(): void {
+    this.userArrows = [];
+    this.userMarks.clear();
+    this.refreshAnnotations();
+  }
+
+  // ---------------------------------------------------------------- quality
+
+  setQuality(tier: QualityTier): void {
+    this.tierSetting = tier;
+    const next = tier === 'auto' ? this.tier : tier;
+    this.applyTier(next);
+    this.dprCeiling = Math.min(window.devicePixelRatio || 1, TIER_CONFIG[next].maxDpr);
+    this.setDpr(this.dprCeiling);
+    this.goodWindows = 0;
+  }
+
+  private applyTier(tier: Exclude<QualityTier, 'auto'>): void {
+    const cfg = TIER_CONFIG[tier];
+    this.tier = tier;
+    if (this.tableMaterial.defines.QUALITY !== cfg.quality) {
+      this.tableMaterial.defines.QUALITY = cfg.quality;
+      this.tableMaterial.needsUpdate = true;
+    }
+    this.motesGeo.setDrawRange(0, cfg.motes);
+    if (this.keyLight.shadow.mapSize.x !== cfg.shadow) {
+      this.keyLight.shadow.mapSize.set(cfg.shadow, cfg.shadow);
+      this.keyLight.shadow.map?.dispose();
+      this.keyLight.shadow.map = null;
+      this.shadowFrames = 2;
+    }
+    const type = THREE.PCFShadowMap;
+    if (this.renderer.shadowMap.type !== type) {
+      this.renderer.shadowMap.type = type;
+      this.shadowFrames = 2;
     }
   }
 
-  setCameraPreset(preset: CameraViewPreset): void {
-    const w = this.container.clientWidth || window.innerWidth;
-    const h = this.container.clientHeight || window.innerHeight;
-    const cfg = this.getScaledPreset(preset, w / h);
-    this.cameraTransition = {
-      active: true,
-      targetPos: cfg.pos,
-      targetLook: cfg.target,
+  private setDpr(dpr: number): void {
+    this.dpr = dpr;
+    this.renderer.setPixelRatio(dpr);
+    const { w, h } = this.size();
+    this.renderer.setSize(w, h);
+  }
+
+  /** Adaptive resolution: drop DPR when frames run long, recover slowly when there is headroom. */
+  private adaptQuality(dt: number): void {
+    if (this.renderMode !== 'full' || document.hidden) return;
+    this.frameAccum += dt;
+    this.frameCount++;
+    if (this.frameAccum < 2) return;
+    const avgMs = (this.frameAccum / this.frameCount) * 1000;
+    this.frameAccum = 0;
+    this.frameCount = 0;
+    if (this.tierSetting !== 'auto') return;
+    if (avgMs > 22) {
+      this.goodWindows = 0;
+      if (this.dpr > 0.76) {
+        this.dprCeiling = Math.max(0.75, this.dpr - 0.25);
+        this.setDpr(this.dprCeiling);
+      } else if (this.tier !== 'low') {
+        this.applyTier(this.tier === 'high' ? 'medium' : 'low');
+      }
+    } else if (avgMs < 17.5) {
+      this.goodWindows++;
+      const max = Math.min(window.devicePixelRatio || 1, TIER_CONFIG[this.tier].maxDpr);
+      if (this.goodWindows >= 4 && this.dpr < max) {
+        this.setDpr(Math.min(max, this.dpr + 0.25));
+        this.goodWindows = 0;
+      }
+    }
+  }
+
+  /** 'background' renders at ~20 fps while a full-screen ledger page covers the stage. */
+  setRenderMode(mode: RenderMode): void {
+    this.renderMode = mode;
+  }
+
+  getStats(): SceneStats {
+    return {
+      fps: Math.round(this.fpsEma),
+      drawCalls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      dpr: this.dpr,
+      tier: this.tier,
     };
   }
 
-  syncBoard(
-    snapshot: ChessSnapshot,
-    selectedSquare: Square | null,
-    legalMoves: Array<{ to: Square; isCapture: boolean }>,
-  ): void {
-    this.selectedSquare = selectedSquare;
-    this.legalTargets = new Set(legalMoves.filter((m) => !m.isCapture).map((m) => m.to));
-    this.captureTargets = new Set(legalMoves.filter((m) => m.isCapture).map((m) => m.to));
+  /** PNG snapshot of the current frame (for sharing positions). */
+  snapshotPng(): string {
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
+  // ---------------------------------------------------------------- board sync
+
+  private refreshTileTargets(): void {
+    const d = this.decor;
+    const legal = new Set(d.legalTargets);
+    const cap = new Set(d.captureTargets);
+    for (let rank = 0; rank < 8; rank++) {
+      for (let file = 0; file < 8; file++) {
+        const idx = rank * 8 + file;
+        const sq = coordsToSquare(file, rank);
+        const o = idx * 4;
+        this.targetA[o] = sq === d.selected ? 1 : 0;
+        this.targetA[o + 1] = legal.has(sq) ? 1 : 0;
+        this.targetA[o + 2] = cap.has(sq) ? 1 : 0;
+        this.targetA[o + 3] = this.lastMove && (this.lastMove.from === sq || this.lastMove.to === sq) ? 1 : 0;
+        this.targetB[o] = this.checkedKingSquare === sq ? 1 : 0;
+        this.targetB[o + 1] = this.hoveredSquare === sq ? 1 : 0;
+        this.targetB[o + 2] = d.premove && (d.premove.from === sq || d.premove.to === sq) ? 1 : 0;
+        this.targetB[o + 3] = this.userMarks.has(sq) || this.externalMarks.has(sq) ? 1 : 0;
+      }
+    }
+    this.tilesSettled = false;
+  }
+
+  syncBoard(snapshot: ChessSnapshot, decor: BoardDecor): void {
+    this.decor = decor;
     this.lastMove = snapshot.lastMove;
     this.checkedKingSquare = snapshot.checkedKingSquare;
+    if (decor.arrows) {
+      this.externalArrows = decor.arrows;
+      this.externalMarks = new Set(decor.marks ?? []);
+      this.arrows.set([...this.externalArrows, ...this.userArrows]);
+    }
+    this.refreshTileTargets();
 
-    // Update table active / check reflection coordinates
-    const focusSquare = selectedSquare || snapshot.lastMove?.to || null;
+    const focusSquare = decor.selected || snapshot.lastMove?.to || null;
     if (focusSquare) {
       this.tableMaterial.uniforms.uActiveWorldPos.value.copy(squareToWorld(focusSquare));
-      this.tableMaterial.uniforms.uActiveIntensity.value = selectedSquare ? 1.0 : 0.45;
+      this.tableMaterial.uniforms.uActiveIntensity.value = decor.selected ? 1.0 : 0.45;
     } else {
       this.tableMaterial.uniforms.uActiveIntensity.value = 0.0;
     }
-
     if (snapshot.checkedKingSquare) {
       this.tableMaterial.uniforms.uCheckWorldPos.value.copy(squareToWorld(snapshot.checkedKingSquare));
       this.tableMaterial.uniforms.uCheckIntensity.value = 1.0;
@@ -750,39 +1108,39 @@ export class ChessScene {
       this.tableMaterial.uniforms.uCheckIntensity.value = 0.0;
     }
 
-    // Reconcile piece meshes cleanly so moves animate smoothly along parabolic arcs
     const remaining = [...this.pieceVisuals];
     const nextVisuals: PieceVisual[] = [];
-
-    // First pass: pieces still on the same square
-    const unmatchedTarget: typeof snapshot.pieces = [];
+    const unmatched: typeof snapshot.pieces = [];
     for (const target of snapshot.pieces) {
-      const idx = remaining.findIndex(
-        (v) => v.square === target.square && v.type === target.type && v.color === target.color,
-      );
-      if (idx !== -1) {
-        const existing = remaining.splice(idx, 1)[0];
-        nextVisuals.push(existing);
-      } else {
-        unmatchedTarget.push(target);
-      }
+      const idx = remaining.findIndex((v) => v.square === target.square && v.type === target.type && v.color === target.color);
+      if (idx !== -1) nextVisuals.push(remaining.splice(idx, 1)[0]);
+      else unmatched.push(target);
     }
 
-    // Second pass: moved or promoted pieces (match by lastMove or nearest same-color/type)
-    for (const target of unmatchedTarget) {
+    for (const target of unmatched) {
       let matchIdx = -1;
       if (snapshot.lastMove && snapshot.lastMove.to === target.square) {
         matchIdx = remaining.findIndex((v) => v.square === snapshot.lastMove?.from && v.color === target.color);
       }
       if (matchIdx === -1) {
-        matchIdx = remaining.findIndex((v) => v.type === target.type && v.color === target.color);
+        // Nearest same-type/color piece (castling rook, navigation jumps).
+        const tp = squareToWorld(target.square);
+        let best = Infinity;
+        remaining.forEach((v, i) => {
+          if (v.type !== target.type || v.color !== target.color) return;
+          const dist = v.targetPos.distanceTo(tp);
+          if (dist < best) {
+            best = dist;
+            matchIdx = i;
+          }
+        });
       }
-
       if (matchIdx !== -1) {
         const moved = remaining.splice(matchIdx, 1)[0];
         if (moved.type !== target.type) {
           moved.mesh.geometry = this.geometries[target.type];
           moved.type = target.type;
+          moved.mesh.rotation.y = target.type === 'n' ? (target.color === 'w' ? -Math.PI * 0.5 : Math.PI * 0.5) : 0;
         }
         moved.square = target.square;
         moved.animFrom.copy(moved.mesh.position);
@@ -791,121 +1149,136 @@ export class ChessScene {
         moved.isAnimating = true;
         nextVisuals.push(moved);
       } else {
-        const mat = target.color === 'w' ? this.whitePieceMat : this.blackPieceMat;
-        const mesh = new THREE.Mesh(this.geometries[target.type], mat);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        if (target.type === 'n') {
-          // Knight muzzle points +Z in raw geometry, so White faces opponent (-Z) at Math.PI.
-          mesh.rotation.y = target.color === 'w' ? Math.PI : 0;
-        }
-        const pos = squareToWorld(target.square);
-        mesh.position.copy(pos);
-        this.pieceGroup.add(mesh);
-
-        nextVisuals.push({
-          id: `${target.color}-${target.type}-${target.square}-${Math.random().toString(36).slice(2, 7)}`,
-          mesh,
-          type: target.type,
-          color: target.color,
-          square: target.square,
-          targetPos: pos.clone(),
-          animFrom: pos.clone(),
-          animProgress: 1,
-          isAnimating: false,
-        });
+        nextVisuals.push(this.createPiece(target.type, target.color, target.square));
       }
     }
 
-    // Remove captured / deleted pieces
+    // Removed pieces: a capture on the last-move square burns away; anything else vanishes.
     for (const removed of remaining) {
-      this.pieceGroup.remove(removed.mesh);
+      const isCapture =
+        snapshot.lastMove &&
+        (removed.square === snapshot.lastMove.to ||
+          // en passant: captured pawn sits beside the destination
+          (removed.type === 'p' && removed.square[1] === snapshot.lastMove.from[1] && removed.square[0] === snapshot.lastMove.to[0]));
+      if (isCapture && this.pieceVisuals.length - snapshot.pieces.length <= 1) {
+        removed.mesh.material = removed.color === 'w' ? this.dyingWhiteMat : this.dyingBlackMat;
+        removed.mesh.castShadow = false;
+        this.dissolve.uDissolve.value = 0.001;
+        this.dying.push({ mesh: removed.mesh, t: 0 });
+      } else {
+        this.pieceGroup.remove(removed.mesh);
+      }
     }
+
+    // Checkmated king topples; anything else stands upright.
+    const matedColor = snapshot.isCheckmate ? snapshot.turn : null;
+    for (const v of nextVisuals) v.toppleTarget = v.type === 'k' && v.color === matedColor ? 1 : 0;
 
     this.pieceVisuals = nextVisuals;
     this.syncDeadPieces(snapshot);
+    this.shadowFrames = Math.max(this.shadowFrames, 3);
+  }
+
+  private createPiece(type: PieceSymbol, color: Color, square: Square): PieceVisual {
+    const mat = color === 'w' ? this.whitePieceMat : this.blackPieceMat;
+    const mesh = new THREE.Mesh(this.geometries[type], mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    // Knights show their carved profile to both players rather than the narrow front.
+    if (type === 'n') mesh.rotation.y = color === 'w' ? -Math.PI * 0.5 : Math.PI * 0.5;
+    const proxy = new THREE.Mesh(this.proxyGeo, this.proxyMat);
+    proxy.position.y = 0.6;
+    mesh.add(proxy);
+    const pos = squareToWorld(square);
+    mesh.position.copy(pos);
+    this.pieceGroup.add(mesh);
+    return {
+      mesh,
+      type,
+      color,
+      square,
+      targetPos: pos.clone(),
+      animFrom: pos.clone(),
+      animProgress: 1,
+      isAnimating: false,
+      topple: 0,
+      toppleTarget: 0,
+    };
   }
 
   private syncDeadPieces(snapshot: ChessSnapshot): void {
-    while (this.deadPieceGroup.children.length > 0) {
-      this.deadPieceGroup.remove(this.deadPieceGroup.children[0]);
-    }
-
-    const placeSide = (pieces: PieceSymbol[], capturedColor: Color, sideSign: -1 | 1) => {
+    let used = 0;
+    const place = (pieces: PieceSymbol[], capturedColor: Color, sideSign: -1 | 1) => {
       const sorted = sortCapturedPieces(pieces);
       sorted.forEach((type, idx) => {
         const col = Math.floor(idx / 8);
         const row = idx % 8;
-        const mesh = new THREE.Mesh(
-          this.geometries[type],
-          capturedColor === 'w' ? this.whitePieceMat : this.blackPieceMat,
-        );
-        mesh.scale.setScalar(0.72);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        if (type === 'n') {
-          mesh.rotation.y = sideSign < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        let mesh = this.deadPool[used];
+        if (!mesh) {
+          mesh = new THREE.Mesh(this.geometries[type], this.whitePieceMat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.scale.setScalar(0.66);
+          this.deadPool.push(mesh);
+          this.deadPieceGroup.add(mesh);
         }
-        const x = sideSign * (5.22 + col * 0.68);
-        const z = (row - 3.5) * 0.88 * (sideSign < 0 ? -1 : 1);
-        mesh.position.set(x, 0.0, z);
-        this.deadPieceGroup.add(mesh);
+        used++;
+        mesh.visible = true;
+        mesh.geometry = this.geometries[type];
+        mesh.material = capturedColor === 'w' ? this.whitePieceMat : this.blackPieceMat;
+        mesh.rotation.y = type === 'n' ? (sideSign < 0 ? Math.PI * 0.5 : -Math.PI * 0.5) : 0;
+        mesh.position.set(sideSign * (5.15 + col * 0.62), -0.03, (row - 3.5) * 0.86 * (sideSign < 0 ? -1 : 1));
       });
+      return Math.ceil(sorted.length / 8);
     };
+    const leftCols = place(snapshot.capturedByWhite, 'b', -1);
+    const rightCols = place(snapshot.capturedByBlack, 'w', 1);
+    for (let i = used; i < this.deadPool.length; i++) this.deadPool[i].visible = false;
 
-    // White's captured Black pieces rest on the left (-X); Black's captured White pieces on the right (+X).
-    this.leftTray.visible = snapshot.capturedByWhite.length > 0;
-    this.rightTray.visible = snapshot.capturedByBlack.length > 0;
-    placeSide(snapshot.capturedByWhite, 'b', -1);
-    placeSide(snapshot.capturedByBlack, 'w', 1);
+    const sizeTray = (tray: THREE.Mesh, cols: number, sign: number) => {
+      tray.visible = cols > 0;
+      const width = cols > 1 ? 1.5 : 0.92;
+      tray.scale.x = width;
+      tray.position.set(sign * (5.15 + (cols > 1 ? 0.31 : 0)), -0.06, 0);
+    };
+    sizeTray(this.leftTray, leftCols, -1);
+    sizeTray(this.rightTray, rightCols, 1);
   }
 
-  private animate = (): void => {
-    if (this.disposed) return;
-    this.rafId = requestAnimationFrame(this.animate);
+  // ---------------------------------------------------------------- frame loop
 
-    const dt = Math.min(this.clock.getDelta(), 0.05);
-    const elapsed = this.clock.elapsedTime;
-
-    // Smoothly morph shader world mode (rain <-> kiln)
-    this.currentShaderMode += (this.targetShaderMode - this.currentShaderMode) * Math.min(1, dt * 4.5);
-
-    this.tableMaterial.uniforms.uTime.value = elapsed;
-    this.tableMaterial.uniforms.uShaderMode.value = this.currentShaderMode;
-
-    this.motesMaterial.uniforms.uTime.value = elapsed;
-    this.motesMaterial.uniforms.uShaderMode.value = this.currentShaderMode;
-
-    // Update 64 tile shader uniforms smoothly
-    for (const tile of this.tiles.values()) {
-      const u = tile.material.uniforms;
-      u.uTime.value = elapsed;
-      u.uShaderMode.value = this.currentShaderMode;
-
-      const lerpRate = Math.min(1, dt * 12);
-      const isSel = tile.square === this.selectedSquare ? 1 : 0;
-      const isLegal = this.legalTargets.has(tile.square) ? 1 : 0;
-      const isCap = this.captureTargets.has(tile.square) ? 1 : 0;
-      const isLast =
-        this.lastMove && (this.lastMove.from === tile.square || this.lastMove.to === tile.square) ? 1 : 0;
-      const isCheck = this.checkedKingSquare === tile.square ? 1 : 0;
-      const isHover = tile.square === this.hoveredSquare ? 1 : 0;
-
-      u.uSelected.value += (isSel - u.uSelected.value) * lerpRate;
-      u.uLegalMove.value += (isLegal - u.uLegalMove.value) * lerpRate;
-      u.uCaptureTarget.value += (isCap - u.uCaptureTarget.value) * lerpRate;
-      u.uLastMove.value += (isLast - u.uLastMove.value) * lerpRate;
-      u.uInCheck.value += (isCheck - u.uInCheck.value) * lerpRate;
-      u.uHover.value += (isHover - u.uHover.value) * lerpRate;
+  private updateTiles(dt: number): void {
+    if (this.tilesSettled) return;
+    const a = this.stateA.array as Float32Array;
+    const b = this.stateB.array as Float32Array;
+    const k = Math.min(1, dt * 12);
+    let moving = false;
+    for (let i = 0; i < a.length; i++) {
+      const da = this.targetA[i] - a[i];
+      const db = this.targetB[i] - b[i];
+      if (Math.abs(da) > 0.002) {
+        a[i] += da * k;
+        moving = true;
+      } else a[i] = this.targetA[i];
+      if (Math.abs(db) > 0.002) {
+        b[i] += db * k;
+        moving = true;
+      } else b[i] = this.targetB[i];
     }
+    this.stateA.needsUpdate = true;
+    this.stateB.needsUpdate = true;
+    this.tilesSettled = !moving;
+  }
 
-    // Animate piece arcs and subtle hover/selection lift (skip currently dragged piece)
+  private updatePieces(dt: number, elapsed: number): boolean {
+    let active = false;
+    let blobCount = 0;
     for (const pv of this.pieceVisuals) {
-      if (this.dragState && this.dragState.piece === pv && this.dragState.hasDragged) {
-        continue;
-      }
-      if (pv.isAnimating) {
-        pv.animProgress = Math.min(1, pv.animProgress + dt * 3.8);
+      const dragged = this.dragState && this.dragState.piece === pv && this.dragState.hasDragged;
+      if (dragged) active = true;
+      else if (pv.isAnimating) {
+        active = true;
+        pv.animProgress = Math.min(1, pv.animProgress + dt * 3.8 * this.animSpeed);
         const eased = 1 - Math.pow(1 - pv.animProgress, 3);
         pv.mesh.position.lerpVectors(pv.animFrom, pv.targetPos, eased);
         pv.mesh.position.y += Math.sin(pv.animProgress * Math.PI) * 0.65;
@@ -914,23 +1287,119 @@ export class ChessScene {
           pv.mesh.position.copy(pv.targetPos);
         }
       } else {
-        const lift = pv.square === this.selectedSquare ? 0.16 + Math.sin(elapsed * 4.0) * 0.025 : 0;
+        const lift = pv.square === this.decor.selected ? 0.16 + Math.sin(elapsed * 4.0) * 0.025 : 0;
         const targetY = pv.targetPos.y + lift;
-        pv.mesh.position.y += (targetY - pv.mesh.position.y) * Math.min(1, dt * 14);
+        const dy = targetY - pv.mesh.position.y;
+        if (Math.abs(dy) > 0.0005) {
+          pv.mesh.position.y += dy * Math.min(1, dt * 14);
+          active = true;
+        }
       }
+      if (Math.abs(pv.toppleTarget - pv.topple) > 0.001) {
+        pv.topple += (pv.toppleTarget - pv.topple) * Math.min(1, dt * 2.6);
+        const t = pv.topple;
+        const dir = pv.color === 'w' ? 1 : -1;
+        pv.mesh.rotation.x = dir * t * 1.42;
+        pv.mesh.position.y = pv.targetPos.y + Math.sin(t * Math.PI * 0.5) * 0.12;
+        active = true;
+      }
+      // Contact blob follows the piece on the board plane, fading as it lifts.
+      const p = pv.mesh.position;
+      const lift = Math.max(0, p.y - BOARD_TOP_Y);
+      const r = PIECE_RADIUS[pv.type] * 2.4 * (1 + lift * 0.6);
+      this.tmpPos.set(p.x, BOARD_TOP_Y + 0.004, p.z);
+      this.tmpScale.set(r, 1, r);
+      this.tmpMatrix.compose(this.tmpPos, this.tmpQuat, this.tmpScale);
+      if (blobCount < 48) this.blobs.setMatrixAt(blobCount++, this.tmpMatrix);
+    }
+    this.blobs.count = blobCount;
+    this.blobs.instanceMatrix.needsUpdate = true;
+
+    if (this.dying.length) {
+      active = true;
+      for (const d of this.dying) {
+        d.t += dt * 1.5 * this.animSpeed;
+        d.mesh.position.y += dt * 0.25;
+      }
+      this.dissolve.uDissolve.value = Math.min(1, Math.max(...this.dying.map((d) => d.t)));
+      this.dying = this.dying.filter((d) => {
+        if (d.t >= 1) {
+          this.pieceGroup.remove(d.mesh);
+          return false;
+        }
+        return true;
+      });
+      if (!this.dying.length) this.dissolve.uDissolve.value = 0;
+    }
+    return active;
+  }
+
+  private animate = (): void => {
+    if (this.disposed) return;
+    this.rafId = requestAnimationFrame(this.animate);
+
+    this.timer.update();
+    const dt = Math.min(this.timer.getDelta(), 0.05);
+    if (this.renderMode === 'background') {
+      this.frameSkip = (this.frameSkip + 1) % 3;
+      if (this.frameSkip !== 0) return;
+    }
+    const elapsed = this.timer.getElapsed();
+    this.fpsEma += (1 / Math.max(dt, 0.001) - this.fpsEma) * 0.05;
+    this.adaptQuality(dt);
+
+    if (this.pendingPointer) {
+      const e = this.pendingPointer;
+      this.pendingPointer = null;
+      this.processPointerMove(e);
     }
 
-    // Smooth camera preset interpolation
+    this.currentShaderMode += (this.targetShaderMode - this.currentShaderMode) * Math.min(1, dt * 4.5);
+    if (Math.abs(this.targetShaderMode - this.currentShaderMode) < 0.0005) this.currentShaderMode = this.targetShaderMode;
+    const t = this.tableMaterial.uniforms;
+    t.uTime.value = elapsed;
+    t.uShaderMode.value = this.currentShaderMode;
+    t.uRainBoost.value += (this.rainBoostTarget - t.uRainBoost.value) * Math.min(1, dt * 1.5);
+    this.motesMaterial.uniforms.uTime.value = elapsed;
+    this.motesMaterial.uniforms.uShaderMode.value = this.currentShaderMode;
+    this.tileMaterial.uniforms.uTime.value = elapsed;
+    this.tileMaterial.uniforms.uShaderMode.value = this.currentShaderMode;
+
+    this.updateTiles(dt);
+    const piecesActive = this.updatePieces(dt, elapsed);
+    if (piecesActive) this.shadowFrames = Math.max(this.shadowFrames, 1);
+
+    // View offset glides when docks open/close.
+    if (Math.abs(this.viewOffsetTarget - this.viewOffsetX) > 0.5) {
+      this.viewOffsetX += (this.viewOffsetTarget - this.viewOffsetX) * Math.min(1, dt * 6);
+      this.applyViewOffset();
+      this.camera.updateProjectionMatrix();
+    } else if (this.viewOffsetX !== this.viewOffsetTarget) {
+      this.viewOffsetX = this.viewOffsetTarget;
+      this.applyViewOffset();
+      this.camera.updateProjectionMatrix();
+    }
+
     if (this.cameraTransition.active) {
       const k = Math.min(1, dt * 5.0);
       this.camera.position.lerp(this.cameraTransition.targetPos, k);
       this.controls.target.lerp(this.cameraTransition.targetLook, k);
-      if (this.camera.position.distanceTo(this.cameraTransition.targetPos) < 0.04) {
+      const fovDiff = this.cameraTransition.targetFov - this.camera.fov;
+      if (Math.abs(fovDiff) > 0.01) {
+        this.camera.fov += fovDiff * k;
+        this.camera.updateProjectionMatrix();
+      }
+      if (this.camera.position.distanceTo(this.cameraTransition.targetPos) < 0.02 && Math.abs(fovDiff) < 0.05) {
         this.cameraTransition.active = false;
       }
     }
 
     this.controls.update();
+    // Shadows re-render only while something moves (they were redrawn every frame before).
+    if (this.shadowFrames > 0) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowFrames--;
+    }
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -942,6 +1411,7 @@ export class ChessScene {
     dom.removeEventListener('pointermove', this.handlePointerMove);
     dom.removeEventListener('pointerup', this.handlePointerUp);
     dom.removeEventListener('pointercancel', this.handlePointerUp);
+    dom.removeEventListener('contextmenu', this.preventContext);
     window.removeEventListener('resize', this.handleResize);
     this.controls.dispose();
     this.renderer.dispose();

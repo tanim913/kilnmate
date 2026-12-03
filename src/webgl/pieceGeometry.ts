@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { PieceSymbol } from 'chess.js';
 
-function createLathe(points: Array<[number, number]>, segments = 32): THREE.BufferGeometry {
+let latheSegments = 32;
+
+function createLathe(points: Array<[number, number]>, segments = latheSegments): THREE.BufferGeometry {
   const vecs = points.map(([x, y]) => new THREE.Vector2(x, y));
   const geo = new THREE.LatheGeometry(vecs, segments);
   geo.computeVertexNormals();
@@ -116,36 +118,66 @@ function buildKnightGeometry(): THREE.BufferGeometry {
     [0.34, 0.0],
     [0.34, 0.08],
     [0.27, 0.16],
-    [0.23, 0.25],
-    [0.0, 0.25],
+    [0.24, 0.22],
+    [0.25, 0.26],
+    [0.0, 0.26],
   ]);
 
-  // Sculpted stylized equine silhouette extruded with chamfered bevels.
+  // Sculpted horse-head profile (muzzle toward -X before rotation): arched neck, crest,
+  // pricked ear, dished forehead, rounded muzzle, defined jaw and throat line.
   const shape = new THREE.Shape();
-  shape.moveTo(-0.18, 0.23);
-  shape.lineTo(0.18, 0.23);
-  shape.bezierCurveTo(0.22, 0.45, 0.19, 0.78, 0.08, 1.02);
-  shape.lineTo(0.12, 1.15); // ear tip
+  shape.moveTo(0.2, 0.22);
+  shape.bezierCurveTo(0.25, 0.38, 0.23, 0.52, 0.18, 0.64);
+  shape.bezierCurveTo(0.15, 0.78, 0.13, 0.93, 0.07, 1.03);
+  shape.lineTo(0.1, 1.18); // ear tip
   shape.lineTo(0.01, 1.08);
-  shape.lineTo(-0.08, 1.06);
-  shape.lineTo(-0.24, 0.87); // muzzle top
-  shape.lineTo(-0.22, 0.75); // muzzle front
-  shape.lineTo(-0.09, 0.75); // jaw
-  shape.bezierCurveTo(-0.13, 0.62, -0.17, 0.45, -0.18, 0.23);
+  shape.bezierCurveTo(-0.05, 1.07, -0.12, 1.01, -0.17, 0.93);
+  shape.bezierCurveTo(-0.22, 0.87, -0.27, 0.81, -0.28, 0.74);
+  shape.bezierCurveTo(-0.28, 0.69, -0.25, 0.66, -0.2, 0.66);
+  shape.bezierCurveTo(-0.15, 0.66, -0.1, 0.66, -0.06, 0.7);
+  shape.bezierCurveTo(-0.05, 0.6, -0.13, 0.52, -0.15, 0.42);
+  shape.bezierCurveTo(-0.18, 0.32, -0.2, 0.27, -0.2, 0.22);
+  shape.closePath();
 
+  const depth = 0.22;
   const head = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.16,
+    depth,
     bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.04,
-    bevelSegments: 3,
-    curveSegments: 14,
+    bevelThickness: 0.055,
+    bevelSize: 0.045,
+    bevelSegments: 4,
+    curveSegments: 20,
   });
-  head.translate(0, 0, -0.08);
+  head.translate(0, 0, -depth / 2);
   head.rotateY(Math.PI * 0.5);
   head.computeVertexNormals();
 
-  return mergeGeometries([pedestal, head]);
+  // Mane: a narrower ridge following the crest, slightly proud of the head.
+  const mane = new THREE.Shape();
+  mane.moveTo(0.21, 0.4);
+  mane.bezierCurveTo(0.27, 0.56, 0.22, 0.8, 0.12, 1.0);
+  mane.lineTo(0.07, 0.98);
+  mane.bezierCurveTo(0.15, 0.8, 0.18, 0.58, 0.15, 0.42);
+  mane.closePath();
+  const maneGeo = new THREE.ExtrudeGeometry(mane, {
+    depth: 0.06,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.02,
+    bevelSegments: 2,
+    curveSegments: 14,
+  });
+  maneGeo.translate(0, 0, -0.03);
+  maneGeo.rotateY(Math.PI * 0.5);
+  maneGeo.computeVertexNormals();
+
+  // Eyes: small spheres on both cheeks.
+  const eyeL = new THREE.SphereGeometry(0.022, 10, 8);
+  eyeL.translate(0.135, 0.93, 0.07);
+  const eyeR = new THREE.SphereGeometry(0.022, 10, 8);
+  eyeR.translate(-0.135, 0.93, 0.07);
+
+  return mergeGeometries([pedestal, head, maneGeo, eyeL, eyeR]);
 }
 
 function buildQueenGeometry(): THREE.BufferGeometry {
@@ -204,7 +236,8 @@ function buildKingGeometry(): THREE.BufferGeometry {
 
 export type PieceGeometryMap = Record<PieceSymbol, THREE.BufferGeometry>;
 
-export function createPieceGeometries(): PieceGeometryMap {
+export function createPieceGeometries(segments = 32): PieceGeometryMap {
+  latheSegments = segments;
   return {
     p: buildPawnGeometry(),
     r: buildRookGeometry(),
