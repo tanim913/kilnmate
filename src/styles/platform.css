@@ -2844,14 +2844,82 @@ html[data-route="tournament"] .toast-stack {
 
 /* Phone header: the brand and the account button share the first row; the five sections split
    the second row evenly, so none is clipped and every link is a comfortable touch target. */
+/* Account cluster: the atmosphere menu only shows where the bottom rail is hidden. */
+.chrome-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atmo-wrap {
+  position: relative;
+  display: none;
+}
+
+.atmo-btn {
+  width: 38px;
+  height: 36px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-rail);
+}
+
+.atmo-btn[aria-expanded="true"] {
+  color: var(--ink-primary);
+  background: rgba(203, 214, 230, 0.13);
+}
+
+.atmo-menu {
+  min-width: 220px;
+}
+
+.menu-label {
+  padding: 6px 10px 4px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--surface-border);
+}
+
+.atmo-menu button {
+  min-height: 42px;
+}
+
+.atmo-menu button.is-active {
+  background: rgba(203, 214, 230, 0.1);
+}
+
+.atmo-name {
+  flex: 1;
+}
+
+.atmo-swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  background: conic-gradient(var(--swatch-a) 0 25%, var(--swatch-b) 0 50%, var(--swatch-a) 0 75%, var(--swatch-b) 0) 0 0 / 11px 11px;
+  box-shadow: inset 0 -2px 0 var(--swatch-accent), 0 0 0 1px var(--surface-border);
+}
+
 @media (max-width: 920px) {
+  .atmo-wrap {
+    display: block;
+  }
+
   .chrome-right > :not(.primary-nav) {
     position: absolute;
     top: 5px;
     right: 14px;
   }
 
-  .chrome-right > .btn,
+  .chrome-account > .btn,
   .chrome-right .user-chip {
     min-height: 36px;
   }

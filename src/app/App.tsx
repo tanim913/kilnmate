@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { LogIn, LogOut, Settings as SettingsIcon, User, ListOrdered } from 'lucide';
+import { Check, LogIn, LogOut, Palette, Settings as SettingsIcon, User, ListOrdered } from 'lucide';
 import { route, navigate, href } from './router';
 import { bundle, cmsOpen, effectiveTheme, themeOverride, stageBackground, railContent, loreWhisper } from './store';
 import { effect } from '@preact/signals';
@@ -93,6 +93,59 @@ function UserChip(): JSX.Element {
   );
 }
 
+/** Phones: the bottom rail (theme chips, settings) is hidden, so the header carries both. */
+function AtmosphereMenu(): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const b = bundle.value;
+  const active = effectiveTheme.value;
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.('.atmo-wrap')) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <div class="atmo-wrap">
+      <button type="button" class="util-btn icon-btn atmo-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Atmosphere and settings" title="Atmosphere" onClick={() => setOpen(!open)}>
+        <Icon node={Palette} size={18} />
+      </button>
+      {open && (
+        <div class="menu atmo-menu" role="menu">
+          <span class="menu-label">Atmosphere</span>
+          {b?.themes.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={t.id === active?.id}
+              class={t.id === active?.id ? 'is-active' : ''}
+              onClick={() => {
+                themeOverride.value = null;
+                updateSettings({ themeId: t.id });
+                setOpen(false);
+              }}
+            >
+              <span class="atmo-swatch" aria-hidden="true" style={{ '--swatch-a': t.lightSquare, '--swatch-b': t.darkSquare, '--swatch-accent': t.accentColor } as Record<string, string>} />
+              <span class="atmo-name">{t.name}</span>
+              {t.id === active?.id && <Icon node={Check} size={15} />}
+            </button>
+          ))}
+          <span class="menu-divider" aria-hidden="true" />
+          <a role="menuitem" href={href('/settings')} onClick={() => setOpen(false)}>
+            <Icon node={SettingsIcon} size={15} /> Settings
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TopChrome(): JSX.Element {
   const r = route.value.parts[0] ?? '';
   const theme = effectiveTheme.value;
@@ -116,7 +169,10 @@ function TopChrome(): JSX.Element {
             </a>
           ))}
         </nav>
-        <UserChip />
+        <div class="chrome-account">
+          <AtmosphereMenu />
+          <UserChip />
+        </div>
       </div>
     </header>
   );
