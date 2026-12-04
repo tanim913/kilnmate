@@ -133,11 +133,11 @@ export function CameraCluster(): JSX.Element {
           <button
             key={id}
             type="button"
-            class={`util-btn${s.cameraPreset === id ? ' is-active' : ''}`}
-            aria-pressed={s.cameraPreset === id}
+            class={`util-btn${s.cameraPreset === id && !s.cameraPose ? ' is-active' : ''}`}
+            aria-pressed={s.cameraPreset === id && !s.cameraPose}
             onClick={() => {
-              updateSettings({ cameraPreset: id });
               sceneRef.current?.setCameraPreset(id);
+              updateSettings({ cameraPreset: id, cameraPose: null });
             }}
           >
             {label}
@@ -151,7 +151,11 @@ export function CameraCluster(): JSX.Element {
           aria-pressed={s.cameraLocked}
           title={s.cameraLocked ? 'Unlock camera' : 'Lock this view'}
           aria-label={s.cameraLocked ? 'Unlock camera' : 'Lock this view'}
-          onClick={() => updateSettings({ cameraLocked: !s.cameraLocked })}
+          onClick={() =>
+            s.cameraLocked
+              ? updateSettings({ cameraLocked: false, cameraPose: null })
+              : updateSettings({ cameraLocked: true, cameraPose: sceneRef.current?.captureCameraPose() ?? null })
+          }
         >
           <Icon node={s.cameraLocked ? Lock : LockOpen} />
         </button>

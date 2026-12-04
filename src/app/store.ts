@@ -1,7 +1,7 @@
 import { computed, effect, signal } from '@preact/signals';
 import type { CmsBundle, ShaderPresetEntry, ThemeEntry } from '../cms/types';
 import type { ChessScene } from '../webgl/ChessScene';
-import { settings } from './settings';
+import { settings, updateSettings } from './settings';
 
 export const bundle = signal<CmsBundle | null>(null);
 export const sceneRef: { current: ChessScene | null } = { current: null };
@@ -93,7 +93,10 @@ export function bindSceneEffects(scene: ChessScene): void {
   effect(() => {
     const s = settings.value;
     if (scene.getCameraPreset() !== s.cameraPreset) scene.setCameraPreset(s.cameraPreset);
-    scene.setCameraLocked(s.cameraLocked);
+    const locked = scene.setCameraLocked(s.cameraLocked, s.cameraPose);
+    // Locked from Settings (no saved view yet): remember the view the scene captured.
+    if (s.cameraLocked && !s.cameraPose && locked) queueMicrotask(() => updateSettings({ cameraPose: locked }));
+    else if (!s.cameraLocked && s.cameraPose) queueMicrotask(() => updateSettings({ cameraPose: null }));
   });
   effect(() => {
     scene.setStageInsets(stageInsets.value);

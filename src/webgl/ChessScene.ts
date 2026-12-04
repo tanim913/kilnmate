@@ -18,6 +18,12 @@ import { MOTES_FRAGMENT, MOTES_VERTEX } from './shaders/atmosphericMotes.glsl';
 import { ArrowLayer, type BoardArrow } from './ArrowLayer';
 
 export type CameraViewPreset = 'studio' | 'top' | 'low' | 'flat' | 'black';
+/** A free camera view, stored from White's side so it can be mirrored when the board flips. */
+export interface CameraPose {
+  pos: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}
 export type QualityTier = 'auto' | 'high' | 'medium' | 'low';
 export type RenderMode = 'full' | 'background';
 
@@ -196,6 +202,8 @@ export class ChessScene {
   private orientation: Color = 'w';
   private preset: Exclude<CameraViewPreset, 'black'> = 'studio';
   private locked = false;
+  /** The user's own view while the camera is locked (White's frame); null means the preset. */
+  private customPose: CameraPose | null = null;
   private attract = false;
   private insets = { left: 0, right: 0, top: 0, bottom: 0 };
   private viewOffsetX = 0;
@@ -814,15 +822,46 @@ export class ChessScene {
     this.controls.autoRotate = this.attract && !this.locked && !flat;
   }
 
+  /** Picking a preset replaces any locked free view; the lock (if on) then holds the preset. */
   setCameraPreset(preset: CameraViewPreset): void {
     if (preset === 'black') {
       this.orientation = 'b';
       preset = 'studio';
     }
     this.preset = preset;
-    const pose = this.presetPose(preset, this.stageAspect());
+    this.customPose = null;
+    this.goToPose();
+  }
+
+  /** Eases the camera to the locked free view if there is one, otherwise to the preset. */
+  private goToPose(): void {
+    const pose = this.customPose ? this.poseFromStored(this.customPose) : this.presetPose(this.preset, this.stageAspect());
     this.cameraTransition = { active: true, targetPos: pose.pos, targetLook: pose.target, targetFov: pose.fov };
     this.applyCameraConstraints();
+  }
+
+  private poseFromStored(p: CameraPose): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
+    const flip = this.orientation === 'b' ? -1 : 1;
+    return {
+      pos: new THREE.Vector3(p.pos[0] * flip, p.pos[1], p.pos[2] * flip),
+      target: new THREE.Vector3(p.target[0] * flip, p.target[1], p.target[2] * flip),
+      fov: p.fov,
+    };
+  }
+
+  /** The view the user is looking at right now (or heading to), in White's frame. */
+  captureCameraPose(): CameraPose {
+    const t = this.cameraTransition;
+    const pos = t.active ? t.targetPos : this.camera.position;
+    const target = t.active ? t.targetLook : this.controls.target;
+    const fov = t.active ? t.targetFov : this.camera.fov;
+    const flip = this.orientation === 'b' ? -1 : 1;
+    const r = (n: number) => Math.round(n * 1000) / 1000;
+    return {
+      pos: [r(pos.x * flip), r(pos.y), r(pos.z * flip)],
+      target: [r(target.x * flip), r(target.y), r(target.z * flip)],
+      fov: r(fov),
+    };
   }
 
   getCameraPreset(): Exclude<CameraViewPreset, 'black'> {
@@ -832,18 +871,29 @@ export class ChessScene {
   setOrientation(color: Color): void {
     if (this.orientation === color) return;
     this.orientation = color;
-    this.setCameraPreset(this.preset);
+    this.goToPose();
   }
 
   getOrientation(): Color {
     return this.orientation;
   }
 
-  /** Locks the camera on the current preset: no orbit or zoom until unlocked. */
-  setCameraLocked(locked: boolean): void {
+  /**
+   * Locks the camera where the user left it (or on `pose`, a saved view): no orbit or zoom until
+   * unlocked. Flipping the board mirrors the locked view. Returns the view that was locked.
+   */
+  setCameraLocked(locked: boolean, pose?: CameraPose | null): CameraPose | null {
+    if (locked === this.locked && (!locked || !pose || pose === this.customPose)) return this.customPose;
     this.locked = locked;
-    if (locked) this.setCameraPreset(this.preset);
-    this.applyCameraConstraints();
+    if (locked) {
+      this.customPose = pose ?? this.captureCameraPose();
+      this.goToPose();
+    } else {
+      // Unlocking leaves the camera where it is; the next preset or layout change moves it.
+      this.customPose = null;
+      this.applyCameraConstraints();
+    }
+    return this.customPose;
   }
 
   isCameraLocked(): boolean {
@@ -854,14 +904,14 @@ export class ChessScene {
   setAttract(on: boolean): void {
     this.attract = on;
     this.applyCameraConstraints();
-    if (!on) this.setCameraPreset(this.preset);
+    if (!on) this.goToPose();
   }
 
   /** Screen space covered by docked UI; the board recentres in what remains. */
   setStageInsets(insets: Partial<{ left: number; right: number; top: number; bottom: number }>): void {
     this.insets = { ...this.insets, ...insets };
     this.viewOffsetTarget = (this.insets.right - this.insets.left) / 2;
-    this.setCameraPreset(this.preset);
+    this.goToPose();
   }
 
   private applyViewOffset(): void {
@@ -877,7 +927,7 @@ export class ChessScene {
     this.renderer.setSize(w, h);
     this.applyViewOffset();
     this.camera.updateProjectionMatrix();
-    this.setCameraPreset(this.preset);
+    this.goToPose();
   };
 
   // ---------------------------------------------------------------- appearance

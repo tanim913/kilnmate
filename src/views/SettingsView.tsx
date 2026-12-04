@@ -103,7 +103,7 @@ export function SettingsView(): JSX.Element {
             ['flat', 'Flat'],
           ]}
         />
-        <Toggle k="cameraLocked" label="Lock camera" hint="Stops dragging and zooming the view during games." />
+        <Toggle k="cameraLocked" label="Lock camera" hint="Keeps the view exactly where you left it: no dragging or zooming until you unlock." />
         <Toggle k="autoOrient" label="Turn the board to my side" />
       </section>
 

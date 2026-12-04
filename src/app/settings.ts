@@ -1,5 +1,5 @@
 import { effect, signal } from '@preact/signals';
-import type { QualityTier } from '../webgl/ChessScene';
+import type { CameraPose, QualityTier } from '../webgl/ChessScene';
 
 export interface Settings {
   themeId: string;
@@ -15,6 +15,8 @@ export interface Settings {
   animationSpeed: number;
   cameraPreset: 'studio' | 'top' | 'low' | 'flat';
   cameraLocked: boolean;
+  /** The view saved when the camera was locked; null means the chosen preset. */
+  cameraPose: CameraPose | null;
   /** Auto-turn the camera to your side in online and bot games. */
   autoOrient: boolean;
   haptics: boolean;
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   animationSpeed: 1,
   cameraPreset: 'studio',
   cameraLocked: false,
+  cameraPose: null,
   autoOrient: true,
   haptics: true,
   showEvalBar: true,
