@@ -58,6 +58,9 @@ async function cleanup() {
   for (const f of files) {
     const { users } = JSON.parse(fs.readFileSync(path.join('scripts', f), 'utf8'));
     const ids = users.map((u) => u.id);
+    // Challenges point at the games they started: they go first, or the games can't be deleted.
+    const { error: chErr } = await admin.from('challenges').delete().in('creator_id', ids);
+    if (chErr) console.error(`delete challenges: ${chErr.message}`);
     for (const col of ['white_id', 'black_id']) {
       const { error } = await admin.from('games').delete().in(col, ids);
       if (error) console.error(`delete games (${col}): ${error.message}`);
@@ -68,7 +71,8 @@ async function cleanup() {
       if (error) console.error(`delete user ${id}: ${error.message}`);
       else removed++;
     }
-    fs.unlinkSync(path.join('scripts', f));
+    // Keep the record when something failed, so --cleanup can be run again.
+    if (removed === ids.length) fs.unlinkSync(path.join('scripts', f));
     console.log(`${f}: removed ${removed}/${ids.length} users and their games`);
   }
   await admin.rpc('refresh_leaderboard').then(() => {}, () => {});
@@ -90,7 +94,14 @@ async function makeUsers(run, count) {
 
 async function signIn(u, i, run) {
   const client = createClient(env.url, env.anon, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await client.auth.signInWithPassword({ email: u.email, password: u.password });
+  // Supabase caps sign-ins per IP (about 30 per 5 minutes): wait out the window instead of failing.
+  let data, error;
+  for (let attempt = 0; ; attempt++) {
+    ({ data, error } = await client.auth.signInWithPassword({ email: u.email, password: u.password }));
+    if (!error || !/rate limit/i.test(error.message) || attempt >= 20) break;
+    if (attempt === 0) process.stdout.write(`\n  sign-in rate limit after ${i} players; waiting for the window to reopen…`);
+    await sleep(30_000);
+  }
   if (error) throw new Error(`signIn: ${error.message} (is the Email provider switched on?)`);
   client.realtime.setAuth(data.session.access_token);
   const { error: e2 } = await client.rpc('complete_onboarding', { p_username: `lt${run.slice(-6)}_${i}`, p_rating: 1200 });
