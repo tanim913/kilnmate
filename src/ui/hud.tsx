@@ -144,7 +144,7 @@ export function CameraCluster(): JSX.Element {
           </button>
         ))}
       </div>
-      <div class="camera-presets">
+      <div class="camera-presets camera-tools">
         <button
           type="button"
           class={`util-btn icon-btn${s.cameraLocked ? ' is-active' : ''}`}

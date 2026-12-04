@@ -76,6 +76,26 @@ select:focus-visible {
   background: var(--accent);
 }
 
+/* Touching the board must never flash the tap highlight or start a text selection (phones). */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage-root {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage-root canvas {
+  touch-action: none;
+}
+
+.stage-root :is(input, textarea, [contenteditable="true"], .selectable, .mono-block, pre, code) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .stage-root {
   position: relative;
   width: 100vw;

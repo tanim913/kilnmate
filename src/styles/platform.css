@@ -2622,6 +2622,27 @@ html[data-route="tournament"] .toast-stack {
     }
   }
 
+  /* In a game the board is the point: the sheet shrinks to the move list and the action bar. */
+  .stage-root:has(.player-card) {
+    --sheet-h: min(30vh, 224px);
+  }
+
+  @supports (height: 100dvh) {
+    .stage-root:has(.player-card) {
+      --sheet-h: min(30dvh, 224px);
+    }
+  }
+
+  .stage-root:has(.player-card) .dock-tab {
+    padding-top: 8px;
+    padding-bottom: 7px;
+  }
+
+  .stage-root:has(.player-card) .dock-body {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
   .top-chrome {
     flex-direction: row;
     flex-wrap: wrap;
@@ -2695,24 +2716,85 @@ html[data-route="tournament"] .toast-stack {
     height: 26px !important;
   }
 
+  /* One row on phones: name, rating and captured pieces side by side, clock on the right. */
+  .player-card .player-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .player-card .player-line {
+    flex: 0 1 auto;
+  }
+
+  .player-card .player-sub {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .clock {
     font-size: 1.05rem;
     min-width: 70px;
   }
 
   .camera-cluster {
-    top: calc(var(--chrome-h) + 50px);
     right: 8px;
   }
 
-  .camera-presets {
+  .camera-presets:not(.camera-tools) {
     display: none;
+  }
+
+  /* Lock and flip sit low on the right, where the tilted board leaves open table. */
+  .camera-cluster {
+    top: auto;
+    bottom: calc(var(--sheet-h) + 6px);
+    padding: 2px;
+  }
+
+  .stage-root:has(.player-card) .camera-cluster {
+    bottom: calc(var(--sheet-h) + 48px);
+  }
+
+  .camera-cluster .camera-tools {
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .camera-tools .icon-btn {
+    width: 36px;
+    height: 34px;
+  }
+
+  /* A setup panel's main action stays reachable while its options scroll. */
+  .dock-body .btn-primary.btn-tall {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    box-shadow: 0 0 0 8px #0c1222, 0 18px 0 8px #0c1222;
+  }
+
+  /* Finger-sized targets. */
+  .seg-btn {
+    min-height: 34px;
+  }
+
+  .dock-foot .icon-btn {
+    width: 36px;
+    height: 38px;
+  }
+
+  .dock-foot .btn {
+    min-height: 38px;
   }
 
   .eval-bar-slot {
     left: 8px;
-    top: calc(var(--chrome-h) + 52px);
-    bottom: calc(var(--sheet-h) + 52px);
+    top: calc(var(--chrome-h) + 46px);
+    bottom: calc(var(--sheet-h) + 46px);
     width: 12px;
   }
 

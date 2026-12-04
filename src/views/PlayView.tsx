@@ -105,6 +105,7 @@ function LocalSetup(): JSX.Element {
     playSound('start');
   };
   return (
+    <>
     <div class="dock-body">
       <h2 class="dock-title">Pass &amp; play</h2>
       <p class="muted">Two players, one device. The board turns to whoever is to move if you lock it on Flat; otherwise it stays put.</p>
@@ -118,10 +119,13 @@ function LocalSetup(): JSX.Element {
           ))}
         </div>
       </div>
+    </div>
+    <div class="dock-foot is-cta">
       <button type="button" class="btn btn-primary btn-block btn-tall" onClick={start}>
         Start game
       </button>
     </div>
+    </>
   );
 }
 
