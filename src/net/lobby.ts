@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { session, userId } from './auth';
@@ -132,10 +132,17 @@ export function startPresenceLoops(): void {
   void refresh();
   window.clearInterval(countsTimer);
   countsTimer = window.setInterval(() => void refresh(), 30_000);
-  const beat = () => {
-    if (session.value && !document.hidden) void supabase!.rpc('heartbeat');
+  const beat = async () => {
+    if (session.value && !document.hidden) await supabase!.rpc('heartbeat');
   };
-  beat();
   window.clearInterval(heartbeatTimer);
-  heartbeatTimer = window.setInterval(beat, 60_000);
+  heartbeatTimer = window.setInterval(() => void beat(), 60_000);
+  // The session is restored asynchronously: mark ourselves online the moment it appears,
+  // then refresh the counts so the lobby includes us.
+  let lastUser: string | null = null;
+  effect(() => {
+    const uid = session.value?.user.id ?? null;
+    if (uid && uid !== lastUser) void beat().then(refresh);
+    lastUser = uid;
+  });
 }
