@@ -9,7 +9,7 @@
     "tableBase": "#0c1324",
     "lightSquare": "#354b6e",
     "darkSquare": "#121a2d",
-    "whitePiece": "#d7e0ec",
+    "whitePiece": "#bcc7d5",
     "blackPiece": "#1b1f27",
     "accentColor": "#f09c38",
     "keyLightColor": "#7ea8f8",
@@ -26,12 +26,12 @@
     "tableBase": "#131c2c",
     "lightSquare": "#5b6d85",
     "darkSquare": "#1e293b",
-    "whitePiece": "#eaeff5",
+    "whitePiece": "#bec8d5",
     "blackPiece": "#242c38",
     "accentColor": "#e8a44c",
     "keyLightColor": "#ffdcb0",
     "crackleIntensity": 0.12,
-    "glazeRoughness": 0.18
+    "glazeRoughness": 0.2
   },
   {
     "id": "storm-squall",

@@ -101,6 +101,23 @@ export async function signOut(): Promise<void> {
   ratings.value = {};
 }
 
+/** Deletes the signed-in account on the server, then clears the local session. */
+export async function deleteAccount(): Promise<boolean> {
+  if (!supabase || !session.value) return false;
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) {
+    toast(`Could not delete your account: ${error.message}`, 'error');
+    return false;
+  }
+  // The user row is gone, so only the local session needs clearing.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  session.value = null;
+  profile.value = null;
+  ratings.value = {};
+  toast('Your account has been deleted.', 'success');
+  return true;
+}
+
 export function ratingFor(cat: RatingRow['category']): RatingRow | null {
   return ratings.value[cat] ?? null;
 }

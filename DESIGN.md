@@ -19,7 +19,8 @@ colors:
   slate-mist: "#98abc4"
   light-slate-tile: "#354b6e"
   dark-slate-tile: "#121a2d"
-  porcelain-ivory: "#d7e0ec"
+  porcelain-ivory: "#bcc7d5"
+  porcelain-glaze: "#d9e1eb"
   basalt-charcoal: "#1b1f27"
 typography:
   display:
@@ -71,16 +72,17 @@ spacing:
   xl: "28px"
 components:
   button-cms-trigger:
-    backgroundColor: "rgba(240, 156, 56, 0.12)"
-    textColor: "{colors.amber-transit}"
+    backgroundColor: "rgba(255, 255, 255, 0.04)"
+    textColor: "{colors.slate-mist}"
     rounded: "{rounded.sm}"
     padding: "6px 14px"
   button-cms-trigger-hover:
-    backgroundColor: "{colors.amber-transit}"
-    textColor: "{colors.amber-ink}"
+    backgroundColor: "rgba(255, 255, 255, 0.09)"
+    textColor: "{colors.silver-ivory}"
   button-primary:
-    backgroundColor: "{colors.amber-transit}"
+    backgroundColor: "{colors.porcelain-glaze}"
     textColor: "{colors.amber-ink}"
+    typography: "{typography.label}"
     rounded: "{rounded.sm}"
     padding: "7px 12px"
   button-utility:
@@ -89,8 +91,8 @@ components:
     rounded: "{rounded.sm}"
     padding: "5px 10px"
   button-utility-active:
-    backgroundColor: "{colors.amber-transit}"
-    textColor: "{colors.amber-ink}"
+    backgroundColor: "rgba(203, 214, 230, 0.13)"
+    textColor: "{colors.silver-ivory}"
   pill-status:
     backgroundColor: "{colors.surface-rail}"
     textColor: "{colors.silver-ivory}"
@@ -131,7 +133,7 @@ HUD chrome rejects frosted glassmorphism (`backdrop-filter` is absent by design)
 **Key Characteristics:**
 - Edge-to-edge Three.js WebGL stage (`ACESFilmicToneMapping`, on-demand `PCFShadowMap` sized by quality tier, `FogExp2` horizon) occupying 100% of the viewport with perimeter-pinned HUD rails.
 - Dual-world GLSL material system: concentric rain-caustic water ripples and falling mist droplets (`uShaderMode = 0.0`) smoothly interpolating (`dt * 4.5`) into shou-sugi-ban cedar grain, thermal shimmer, and rising embers (`uShaderMode = 1.0`).
-- Porcelain and stoneware chess pieces augmented via `onBeforeCompile` with Voronoi ceramic glaze crazing (`cracklePattern`) and Fresnel rim separation (`uFresnelPower`).
+- Porcelain and stoneware chess pieces augmented via `onBeforeCompile` with Voronoi ceramic glaze crazing (`cracklePattern`, baked once into a texture by `bakeCrackleTexture`), Fresnel rim separation (`uFresnelPower`) and form shading on pale glaze (`uFormStrength`).
 - Self-hosted variable and monospace typography (`Oswald`, `Hanken Grotesk`, `Fragment Mono`) paired with live-rebound CSS custom properties (`--bg-ground`, `--accent`) and opaque-leaning slate chrome.
 
 ## Colors
@@ -161,10 +163,12 @@ A nocturnal cobalt-obsidian palette anchored by restrained warm amber signals, p
 - **Silver Ivory** (`silver-ivory`): Primary UI text, display title, algebraic notation, and active CMS titles.
 - **Slate Mist** (`slate-mist`): Muted cool slate for inactive buttons, form labels, API status lines, and piece lore descriptions.
 - **Light & Dark Slate Tiles** (`light-slate-tile`, `dark-slate-tile`): Brushed wet-slate checkerboard surfaces shaded procedurally with mitered bevel seams in `BOARD_TILE_FRAGMENT`.
-- **Porcelain Ivory & Basalt Charcoal** (`porcelain-ivory`, `basalt-charcoal`): Default Blue-Hour piece finishes enhanced with dark or light Voronoi glaze veining and Fresnel rim highlights.
+- **Porcelain Ivory & Basalt Charcoal** (`porcelain-ivory`, `basalt-charcoal`): Default Blue-Hour piece finishes enhanced with dark or light Voronoi glaze veining and Fresnel rim highlights. Porcelain is a cool, slightly greyed ivory rather than paper white, so the key light can still model it.
 
 ### Named Rules
-**The Perimeter Amber Rule.** Warm amber (`--accent`) is reserved strictly for active state, legal-move telemetry, focus rings, and primary CMS triggers; passive chrome and board surfaces stay cool obsidian or charred cedar so every amber signal reads immediately.
+- **Porcelain Glaze** (`porcelain-glaze`, `--porcelain`): The fill of the one primary action per panel (Play, Start game, Next puzzle). It is the white pieces' glaze carried into the interface, so the strongest button belongs to the same material as the board instead of competing with it.
+
+**The Perimeter Amber Rule.** Warm amber (`--accent`) is reserved strictly for live state: the side to move, selection and legal-move telemetry, the current nav section's underline, the chosen tile or bot, and focus rings. It is never a button fill. Calls to action are porcelain, passive chrome and board surfaces stay cool obsidian or charred cedar, and so every amber signal reads as "this is happening now".
 
 **The Dual-World Material Rule.** Switching CMS themes (`Blue Hour`, `Dawn`, `Storm`, `Clear`, `Kiln`) updates `--bg-ground` and `--accent` on `:root` simultaneously with 3D lighting, fog, and GLSL shader uniforms, keeping 2D controls and 3D materials locked to one atmosphere.
 
@@ -201,14 +205,15 @@ The viewport is a locked, non-scrolling `100vw × 100vh` stage. The Three.js can
 - **Result Modal:** the only centred surface besides pawn promotion: headline, both players, score, rating deltas, and actions (review, rematch or back to tournament, new game).
 - **Lore Whisper:** bottom-left above the rail; appears when a piece is inspected.
 - **CMS Drawer (`z-index: 25`):** right slide-over above the rail, `min(410px, 100vw - 32px)`.
-- **Mobile (`max-width: 920px`):** the chrome grows to `96px` and stacks, the rail hides, the dock becomes a bottom sheet at `--sheet-h: 42vh`, the ledger goes full width, and `ChessScene.computeFov` widens FOV (up to `72°`) and pulls the camera back so all eight files fit.
+- **Mobile (`max-width: 920px`):** the chrome grows to `108px`: the wordmark and the account button share the first row, and the five sections split the second row evenly (`38px` tall touch targets). The rail hides, the dock becomes a bottom sheet at `--sheet-h: 42vh`, and the ledger goes full width. The stage is told about the header and the sheet; `ChessScene.fitToStage` pulls the camera back along its view line and offsets the view vertically until the whole board, frame included, sits between them. Wide screens skip the fit and keep their composed framing.
+- **Legal pages (`/privacy`, `/terms`):** static reading pages outside the app shell (`public/legal.css`), `68ch` column on Cobalt Obsidian with the Oswald wordmark underlined in Amber Transit.
 
 ### Named Rules
 **The Center-Cleared Stage Rule.** Interactive 2D overlays never sit over the board during normal play: the dock, ledger and player cards reserve their width and the camera re-centres the board in what is left. Only pawn promotion and the result modal claim the center.
 
 ## Elevation & Depth
 
-Depth in the 2D HUD relies on **tonal surface stepping paired with `1px` mist hairlines and soft ambient drop shadows**—never `backdrop-filter` blur or hard offset shadows. Meanwhile, depth in the 3D WebGL stage relies on directional `PCFSoftShadowMap` (`2048×2048`) shadows caught on an invisible `ShadowMaterial` (`opacity: 0.42`) plane atop GLSL tiles, exponential fog (`FogExp2`, density `0.022`), and Voronoi/Fresnel rim lighting.
+Depth in the 2D HUD relies on **tonal surface stepping paired with `1px` mist hairlines and soft ambient drop shadows**—never `backdrop-filter` blur or hard offset shadows. Meanwhile, depth in the 3D WebGL stage relies on directional `PCFShadowMap` shadows (`2048²` on High, `1024²` on Medium and Low, redrawn only while pieces move) caught on an invisible `ShadowMaterial` (`opacity: 0.42`) plane atop GLSL tiles, exponential fog (`FogExp2`, density `0.022`), Voronoi/Fresnel rim lighting, and form shading on pale pieces.
 
 ### Shadow Vocabulary
 - **Title Legibility Halo** (`text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55)`): Soft atmospheric contrast behind the `KILNMATE` wordmark over bright caustic glints.
@@ -217,6 +222,8 @@ Depth in the 2D HUD relies on **tonal surface stepping paired with `1px` mist ha
 - **Modal Elevation** (`box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65)`): Grounds the `Promote Pawn` dialog over its `rgba(7, 11, 20, 0.65)` backdrop scrim.
 
 ### Named Rules
+**The Readable Glaze Rule.** White pieces are never lit flat. On pale glaze, fill light (sky hemisphere, back fill, rim) falls to about a third on the side facing away from the key light, and the foot darkens toward the board (`uFormStrength = 1`), so every silhouette reads in every atmosphere. Pale piece colours stay at or below `#c2ccd8`; brighter bases push the lit side into the tone curve's shoulder and erase the shape.
+
 **The No-Glassmorphism Rule.** HUD rails and drawers use high-alpha tinted slate (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) and `1px` `rgba(203, 214, 230, 0.16)` borders instead of `backdrop-filter: blur()`, preserving crisp WebGL shader caustics and zero compositing haze.
 
 ## Shapes
@@ -232,10 +239,11 @@ Every interactive component shares a hairline `1px` border grammar, `140ms–150
 
 ### Buttons
 - **Shape:** Compact architectural rectangle (`4px` radius, `--radius-sm`).
-- **CMS Studio Trigger (`.cms-trigger-btn`):** `1px solid var(--accent)` stroke, `rgba(240, 156, 56, 0.12)` tinted fill, `--accent` label (`0.82rem`, weight `600`), `6px 14px` padding; inverts on hover to solid `--accent` background with `--accent-ink` (`#0d121d`) text.
-- **Primary CMS Action (`.cms-primary-btn`):** Solid `--accent` background, `1px solid var(--accent)` border, `--accent-ink` text (`0.8rem`, weight `600`), `7px 12px` padding.
+- **Primary Action (`.btn-primary`):** Solid `--porcelain` (`#d9e1eb`) fill and border, `--accent-ink` label set in `Oswald` 500 uppercase, `0.86rem`, `0.06em` tracking: the heading voice at button size. Hover lifts to `--porcelain-hover` (`#edf1f6`), press settles to `#c4cfdc`. One per panel.
+- **CMS Studio Trigger (`.cms-trigger-btn`):** Quiet hairline: `1px solid var(--surface-border)`, `rgba(255, 255, 255, 0.04)` fill, `--ink-secondary` label (`0.82rem`, weight `600`), `6px 14px` padding; hover brightens to `rgba(255, 255, 255, 0.09)` with `--ink-primary`.
+- **Primary CMS Action (`.cms-primary-btn`):** Solid porcelain `#d9e1eb` background and border, `--accent-ink` text (`0.8rem`, weight `600`), `7px 12px` padding.
 - **Secondary CMS Action (`.cms-secondary-btn`):** `rgba(255, 255, 255, 0.05)` fill, `1px solid var(--surface-border)`, `--ink-primary` text, `7px 12px` padding.
-- **Camera & Utility Controls (`.util-btn`, `.icon-btn`):** Transparent default with `--ink-secondary` text (`0.8rem`, `5px 10px` padding; `30px × 28px` for Lucide SVG icon buttons); brightens to `rgba(255, 255, 255, 0.06)` on hover and fills solid `--accent` with `--accent-ink` weight `600` when `.is-active`.
+- **Camera & Utility Controls (`.util-btn`, `.icon-btn`):** Transparent default with `--ink-secondary` text (`0.8rem`, `5px 10px` padding; `30px × 28px` for Lucide SVG icon buttons); brightens to `rgba(255, 255, 255, 0.06)` on hover. `.is-active` (including the current primary-nav section) takes a slate wash `rgba(203, 214, 230, 0.13)`, `--ink-primary` weight `600` and a `2px` amber underline (`inset 0 -2px 0 var(--accent)`).
 
 ### Chips
 - **Atmosphere Theme Chips (`.theme-chip`):** `5px 9px` padding, `4px` radius, transparent at rest with `--ink-secondary`; `.is-active` shifts text to `--accent` (`600`) over `rgba(240, 156, 56, 0.12)`.
@@ -274,6 +282,8 @@ Every interactive component shares a hairline `1px` border grammar, `140ms–150
 - **Do** use `Fragment Mono` with `tabular-nums` for algebraic move pairs, clocks, ratings and rating deltas, engine evaluations, and shader parameter readouts, and `Oswald` uppercase (`-0.025em` to `0.02em`) for stage and dialog headings.
 - **Do** preserve high-alpha dark slate surfaces (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) with `1px` `rgba(203, 214, 230, 0.16)` hairlines for crisp contrast over animated GLSL caustics.
 - **Do** maintain piece-vs-tile luminance separation via directional key lights, back-rim `SpotLight`, and Voronoi/Fresnel ceramic shader rims (`uFresnelPower`).
+- **Do** check a new atmosphere's white pieces for shape, not just brightness: keep the pale glaze at or below `#c2ccd8` and form shading on, and compare the lit and shaded sides of a rook before shipping the theme.
+- **Do** fill the single primary action per panel with porcelain and set its label in `Oswald` capitals; let amber mark what is live, not what is clickable.
 
 ### Don't:
 - **Don't** introduce `backdrop-filter: blur()`, glassmorphism panels, or bright opaque sidebars that wash out the wet obsidian rain caustics or charred cedar grain.

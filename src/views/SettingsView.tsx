@@ -1,11 +1,11 @@
 import type { JSX } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { settings, updateSettings, DEFAULT_SETTINGS, type Settings } from '../app/settings';
 import { bundle, effectiveTheme, themeOverride } from '../app/store';
 import { useStage, LEDGER_WIDTH } from './useStage';
 import { playSound } from '../audio/sound';
-import { profile, session, signOut } from '../net/auth';
-import { href } from '../app/router';
+import { deleteAccount, profile, session, signOut } from '../net/auth';
+import { href, navigate } from '../app/router';
 
 function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint?: string }): JSX.Element {
   const v = settings.value[k] as boolean;
@@ -35,6 +35,45 @@ function Choice<K extends keyof Settings>({ k, label, options, hint }: { k: K; l
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function DeleteAccount(): JSX.Element {
+  const [stage, setStage] = useState<'idle' | 'confirm' | 'busy'>('idle');
+  return (
+    <div class="setting-row delete-account">
+      <span class="setting-text">
+        <span class="setting-label">Delete account</span>
+        <span class="setting-hint">
+          {stage === 'idle'
+            ? 'Removes your Google sign-in, ratings, puzzle and lesson history and friends. Games you played stay in your opponents’ histories under an anonymous name.'
+            : 'This cannot be undone. Any game in progress ends as a loss.'}
+        </span>
+      </span>
+      {stage === 'idle' ? (
+        <button type="button" class="btn btn-small" onClick={() => setStage('confirm')}>
+          Delete…
+        </button>
+      ) : (
+        <div class="row-gap">
+          <button type="button" class="btn btn-small" disabled={stage === 'busy'} onClick={() => setStage('idle')}>
+            Keep account
+          </button>
+          <button
+            type="button"
+            class="btn btn-small btn-danger"
+            disabled={stage === 'busy'}
+            onClick={async () => {
+              setStage('busy');
+              if (await deleteAccount()) navigate('/');
+              else setStage('confirm');
+            }}
+          >
+            {stage === 'busy' ? 'Deleting…' : 'Delete for good'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -175,9 +214,13 @@ export function SettingsView(): JSX.Element {
         ) : (
           <p class="muted">Not signed in. Ratings and games stay on this device until you sign in.</p>
         )}
+        {session.value && <DeleteAccount />}
         <button type="button" class="btn btn-quiet" onClick={() => updateSettings({ ...DEFAULT_SETTINGS, themeId: s.themeId })}>
           Reset settings to defaults
         </button>
+        <p class="muted legal-links">
+          <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a>
+        </p>
       </section>
     </section>
   );

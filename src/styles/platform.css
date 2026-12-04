@@ -10,6 +10,10 @@
   --surface-hover: rgba(255, 255, 255, 0.05);
   --accent-wash: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+  /* Primary actions are glazed in porcelain, the same cool ivory as the white pieces and the
+     running clock. Amber is kept for live state (selection, legal moves, turn, focus). */
+  --porcelain: #d9e1eb;
+  --porcelain-hover: #edf1f6;
   --win: #8fbf5a;
   --loss: #e25343;
   --draw: #98abc4;
@@ -211,14 +215,25 @@ a:focus-visible {
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--porcelain);
+  border-color: var(--porcelain);
   color: var(--accent-ink);
+  /* The one action per panel speaks in the heading voice: condensed capitals, opened up. */
+  font-family: "Oswald", sans-serif;
+  font-weight: 500;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, white);
-  border-color: color-mix(in srgb, var(--accent) 88%, white);
+  background: var(--porcelain-hover);
+  border-color: var(--porcelain-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: #c4cfdc;
+  border-color: #c4cfdc;
 }
 
 .btn-danger {
@@ -2597,8 +2612,14 @@ html[data-route="tournament"] .toast-stack {
 
 @media (max-width: 920px) {
   :root {
-    --chrome-h: 96px;
+    --chrome-h: 108px;
     --sheet-h: 42vh;
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --sheet-h: 42dvh;
+    }
   }
 
   .top-chrome {
@@ -2632,9 +2653,9 @@ html[data-route="tournament"] .toast-stack {
     top: auto;
     left: 8px;
     right: 8px;
-    bottom: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     width: auto;
-    height: calc(var(--sheet-h) - 8px);
+    height: calc(var(--sheet-h) - 8px - env(safe-area-inset-bottom, 0px));
     animation-name: sheet-in;
   }
 
@@ -2737,4 +2758,35 @@ html[data-route="tournament"] .toast-stack {
 .dock-foot.is-cta {
   padding: 10px 12px;
   background: transparent;
+}
+
+/* Phone header: the brand and the account button share the first row; the five sections split
+   the second row evenly, so none is clipped and every link is a comfortable touch target. */
+@media (max-width: 920px) {
+  .chrome-right > :not(.primary-nav) {
+    position: absolute;
+    top: 5px;
+    right: 14px;
+  }
+
+  .chrome-right > .btn,
+  .chrome-right .user-chip {
+    min-height: 36px;
+  }
+
+  .primary-nav {
+    width: 100%;
+    overflow-x: visible;
+  }
+
+  .primary-nav .util-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+    white-space: nowrap;
+  }
 }

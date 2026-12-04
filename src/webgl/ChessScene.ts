@@ -10,6 +10,7 @@ import { createPieceGeometries, type PieceGeometryMap } from './pieceGeometry';
 import { TABLE_CAUSTICS_FRAGMENT, TABLE_CAUSTICS_VERTEX } from './shaders/tableCaustics.glsl';
 import { BOARD_TILE_FRAGMENT, BOARD_TILE_VERTEX } from './shaders/boardTile.glsl';
 import {
+  bakeCrackleTexture,
   createCeramicPieceMaterial,
   type DissolveUniforms,
   type PieceShaderUniforms,
@@ -82,10 +83,12 @@ const WHITE_PRESETS: Record<Exclude<CameraViewPreset, 'black'>, { pos: THREE.Vec
   flat: { pos: new THREE.Vector3(0.0, 34, 0.02), target: new THREE.Vector3(0, 0, 0), fovMul: 0.42 },
 };
 
+// maxPixels caps the rendered pixel count (fill rate is what limits integrated GPUs): Medium
+// renders a 1080p-class stage at about 93% resolution, which keeps an Intel HD 620 at 60 fps.
 const TIER_CONFIG = {
-  high: { maxDpr: 2, shadow: 2048, motes: 220, quality: 2, lathe: 48 },
-  medium: { maxDpr: 1.5, shadow: 1024, motes: 150, quality: 1, lathe: 40 },
-  low: { maxDpr: 1, shadow: 1024, motes: 70, quality: 0, lathe: 32 },
+  high: { maxDpr: 2, maxPixels: Infinity, shadow: 2048, motes: 220, quality: 2, lathe: 48 },
+  medium: { maxDpr: 1.5, maxPixels: 1_500_000, shadow: 1024, motes: 150, quality: 1, lathe: 40 },
+  low: { maxDpr: 1, maxPixels: 1_000_000, shadow: 1024, motes: 70, quality: 0, lathe: 32 },
 } as const;
 
 const PIECE_RADIUS: Record<PieceSymbol, number> = { p: 0.31, n: 0.34, b: 0.33, r: 0.34, q: 0.36, k: 0.38 };
@@ -208,6 +211,9 @@ export class ChessScene {
   private insets = { left: 0, right: 0, top: 0, bottom: 0 };
   private viewOffsetX = 0;
   private viewOffsetTarget = 0;
+  private viewOffsetY = 0;
+  private poseDistance = 0;
+  private viewOffsetYTarget = 0;
   private cameraTransition = {
     active: false,
     targetPos: WHITE_PRESETS.studio.pos.clone(),
@@ -252,7 +258,7 @@ export class ChessScene {
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
-    this.dprCeiling = Math.min(window.devicePixelRatio || 1, cfg.maxDpr);
+    this.dprCeiling = this.maxDprFor(this.tier);
     this.dpr = this.dprCeiling;
     this.renderer.setPixelRatio(this.dpr);
     const { w, h } = this.size();
@@ -477,6 +483,9 @@ export class ChessScene {
       uCrackleIntensity: { value: initialTheme.crackleIntensity },
       uHighlight: { value: 0 },
       uIsWhite: { value: 1 },
+      uCrackleMap: { value: bakeCrackleTexture(this.renderer) },
+      uKeyDir: { value: this.keyLight.position.clone().sub(this.keyLight.target.position).normalize() },
+      uFormStrength: { value: 1 },
     };
     this.whitePieceMat = createCeramicPieceMaterial(initialTheme.whitePiece, initialTheme.glazeRoughness, true, this.pieceUniforms);
     this.blackPieceMat = createCeramicPieceMaterial(
@@ -513,6 +522,14 @@ export class ChessScene {
       w: this.container.clientWidth || window.innerWidth,
       h: this.container.clientHeight || window.innerHeight,
     };
+  }
+
+  /** Highest pixel ratio a tier allows at the current stage size. */
+  private maxDprFor(tier: Exclude<QualityTier, 'auto'>): number {
+    const cfg = TIER_CONFIG[tier];
+    const { w, h } = this.size();
+    const budget = Math.sqrt(cfg.maxPixels / Math.max(1, w * h));
+    return Math.max(0.75, Math.min(window.devicePixelRatio || 1, cfg.maxDpr, budget));
   }
 
   private guessTier(): Exclude<QualityTier, 'auto'> {
@@ -810,12 +827,67 @@ export class ChessScene {
       pos.copy(target.clone().add(pos.clone().sub(target).multiplyScalar(zoomOut)));
     }
     if (preset === 'flat' && aspect < 1) fov = Math.min(40, fov / Math.max(aspect, 0.5));
+    this.fitToStage(pos, target, fov);
     return { pos, target, fov };
+  }
+
+  private static readonly FIT_POINTS = (() => {
+    const pts: THREE.Vector3[] = [];
+    for (const x of [-5, 5]) for (const z of [-5, 5]) pts.push(new THREE.Vector3(x, 0.1, z));
+    // Tops of back-rank pieces, which stick out past the board edge from a low camera.
+    for (const x of [-3.5, 3.5]) for (const z of [-3.5, 3.5]) pts.push(new THREE.Vector3(x, 1.5, z));
+    return pts;
+  })();
+
+  /**
+   * Phone layouts only (a bottom sheet or header over the stage): pulls the camera back along its
+   * view line until the whole board fits in the free area. Never moves closer. Wide screens keep
+   * their composed framing, which deliberately lets the near edge run off the bottom.
+   */
+  private fitToStage(pos: THREE.Vector3, target: THREE.Vector3, fov: number): void {
+    if (!this.insets.bottom && !this.insets.top) return;
+    const { w, h } = this.size();
+    const { left, right, top, bottom } = this.insets;
+    // The free area in normalised device coordinates (y up), inset by a small margin.
+    const mx = 0.04 * ((w - left - right) / w);
+    const my = 0.06 * ((h - top - bottom) / h);
+    const minX = -1 + (2 * left) / w + mx;
+    const maxX = 1 - (2 * right) / w - mx;
+    const minY = -1 + (2 * bottom) / h + my;
+    const maxY = 1 - (2 * top) / h - my;
+    const cam = new THREE.PerspectiveCamera(fov, w / h, 0.1, 400);
+    cam.setViewOffset(w, h, (right - left) / 2, (bottom - top) / 2, w, h);
+    const dir = pos.clone().sub(target);
+    const fits = (scale: number): boolean => {
+      cam.position.copy(target).addScaledVector(dir, scale);
+      cam.lookAt(target);
+      cam.updateMatrixWorld();
+      cam.updateProjectionMatrix();
+      const v = new THREE.Vector3();
+      for (const p of ChessScene.FIT_POINTS) {
+        v.copy(p);
+        if (this.orientation === 'b') v.set(-v.x, v.y, -v.z);
+        v.project(cam);
+        if (v.x < minX || v.x > maxX || v.y < minY || v.y > maxY) return false;
+      }
+      return true;
+    };
+    if (fits(1)) return;
+    let lo = 1;
+    let hi = 1.5;
+    while (!fits(hi) && hi < 6) hi *= 1.5;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) hi = mid;
+      else lo = mid;
+    }
+    pos.copy(target).addScaledVector(dir, hi);
   }
 
   private applyCameraConstraints(): void {
     const flat = this.preset === 'flat';
-    this.controls.maxDistance = flat ? 60 : 24;
+    // A phone layout may need the camera further back than the usual limit to fit the board.
+    this.controls.maxDistance = Math.max(flat ? 60 : 24, this.poseDistance * 1.08);
     this.controls.enableRotate = !this.locked && !flat;
     this.controls.enableZoom = !this.locked;
     this.controls.enabled = !this.locked && !this.dragState;
@@ -836,6 +908,7 @@ export class ChessScene {
   /** Eases the camera to the locked free view if there is one, otherwise to the preset. */
   private goToPose(): void {
     const pose = this.customPose ? this.poseFromStored(this.customPose) : this.presetPose(this.preset, this.stageAspect());
+    this.poseDistance = pose.pos.distanceTo(pose.target);
     this.cameraTransition = { active: true, targetPos: pose.pos, targetLook: pose.target, targetFov: pose.fov };
     this.applyCameraConstraints();
   }
@@ -911,19 +984,28 @@ export class ChessScene {
   setStageInsets(insets: Partial<{ left: number; right: number; top: number; bottom: number }>): void {
     this.insets = { ...this.insets, ...insets };
     this.viewOffsetTarget = (this.insets.right - this.insets.left) / 2;
+    this.viewOffsetYTarget = (this.insets.bottom - this.insets.top) / 2;
     this.goToPose();
   }
 
   private applyViewOffset(): void {
     const { w, h } = this.size();
-    if (Math.abs(this.viewOffsetX) < 0.5) this.camera.clearViewOffset();
-    else this.camera.setViewOffset(w, h, this.viewOffsetX, 0, w, h);
+    if (Math.abs(this.viewOffsetX) < 0.5 && Math.abs(this.viewOffsetY) < 0.5) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(w, h, this.viewOffsetX, this.viewOffsetY, w, h);
   }
 
   private handleResize = (): void => {
     if (this.disposed) return;
     const { w, h } = this.size();
     this.camera.aspect = w / h;
+    // A fixed tier follows its pixel budget; Auto only clamps, its adaptive loop does the rest.
+    const max = this.maxDprFor(this.tier);
+    const dpr = this.tierSetting === 'auto' ? Math.min(this.dpr, max) : max;
+    if (dpr !== this.dpr) {
+      this.dprCeiling = dpr;
+      this.dpr = dpr;
+      this.renderer.setPixelRatio(dpr);
+    }
     this.renderer.setSize(w, h);
     this.applyViewOffset();
     this.camera.updateProjectionMatrix();
@@ -1027,7 +1109,7 @@ export class ChessScene {
     this.tierSetting = tier;
     const next = tier === 'auto' ? this.tier : tier;
     this.applyTier(next);
-    this.dprCeiling = Math.min(window.devicePixelRatio || 1, TIER_CONFIG[next].maxDpr);
+    this.dprCeiling = this.maxDprFor(next);
     this.setDpr(this.dprCeiling);
     this.goodWindows = 0;
   }
@@ -1080,7 +1162,7 @@ export class ChessScene {
       }
     } else if (avgMs < 17.5) {
       this.goodWindows++;
-      const max = Math.min(window.devicePixelRatio || 1, TIER_CONFIG[this.tier].maxDpr);
+      const max = this.maxDprFor(this.tier);
       if (this.goodWindows >= 4 && this.dpr < max) {
         this.setDpr(Math.min(max, this.dpr + 0.25));
         this.goodWindows = 0;
@@ -1420,12 +1502,14 @@ export class ChessScene {
     if (piecesActive) this.shadowFrames = Math.max(this.shadowFrames, 1);
 
     // View offset glides when docks open/close.
-    if (Math.abs(this.viewOffsetTarget - this.viewOffsetX) > 0.5) {
+    if (Math.abs(this.viewOffsetTarget - this.viewOffsetX) > 0.5 || Math.abs(this.viewOffsetYTarget - this.viewOffsetY) > 0.5) {
       this.viewOffsetX += (this.viewOffsetTarget - this.viewOffsetX) * Math.min(1, dt * 6);
+      this.viewOffsetY += (this.viewOffsetYTarget - this.viewOffsetY) * Math.min(1, dt * 6);
       this.applyViewOffset();
       this.camera.updateProjectionMatrix();
-    } else if (this.viewOffsetX !== this.viewOffsetTarget) {
+    } else if (this.viewOffsetX !== this.viewOffsetTarget || this.viewOffsetY !== this.viewOffsetYTarget) {
       this.viewOffsetX = this.viewOffsetTarget;
+      this.viewOffsetY = this.viewOffsetYTarget;
       this.applyViewOffset();
       this.camera.updateProjectionMatrix();
     }

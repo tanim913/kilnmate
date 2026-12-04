@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T19:56:35Z",
-  "title": "Design System: Visual Chess",
+  "generatedAt": "2026-12-04T12:00:00Z",
+  "title": "Design System: Kilnmate",
   "extensions": {
     "colorMeta": {
       "amber-transit": {
@@ -262,16 +262,31 @@
       "porcelain-ivory": {
         "role": "neutral",
         "displayName": "Porcelain Ivory",
-        "canonical": "#d7e0ec",
+        "canonical": "#bcc7d5",
         "tonalRamp": [
-          "oklch(18% 0.012 252)",
-          "oklch(30% 0.015 252)",
-          "oklch(44% 0.018 252)",
-          "oklch(58% 0.018 252)",
-          "oklch(72% 0.018 252)",
-          "oklch(84% 0.016 252)",
-          "oklch(90% 0.012 252)",
-          "oklch(97% 0.005 252)"
+          "oklch(22% 0.012 255)",
+          "oklch(34% 0.016 255)",
+          "oklch(46% 0.020 255)",
+          "oklch(58% 0.022 255)",
+          "oklch(70% 0.022 255)",
+          "oklch(82% 0.020 255)",
+          "oklch(90% 0.014 255)",
+          "oklch(96% 0.007 255)"
+        ]
+      },
+      "porcelain-glaze": {
+        "role": "primary",
+        "displayName": "Porcelain Glaze",
+        "canonical": "#d9e1eb",
+        "tonalRamp": [
+          "oklch(22% 0.012 255)",
+          "oklch(34% 0.016 255)",
+          "oklch(46% 0.020 255)",
+          "oklch(58% 0.022 255)",
+          "oklch(70% 0.020 255)",
+          "oklch(82% 0.016 255)",
+          "oklch(90% 0.012 255)",
+          "oklch(96% 0.006 255)"
         ]
       },
       "basalt-charcoal": {
@@ -387,96 +402,104 @@
     ],
     "breakpoints": [
       {
-        "name": "compact-stage",
-        "value": "max-width: 920px",
-        "purpose": "Stacks top chrome, wraps bottom rail with full-width notation row, hides vertical dividers and lore whisper."
+        "name": "compact-nav",
+        "value": "1180px",
+        "purpose": "Nav links tighten; the atmosphere pill hides."
       },
       {
-        "name": "portrait-webgl-fov",
-        "value": "aspect < 1.0 (distance scale at aspect < 0.85)",
-        "purpose": "Expands vertical camera FOV up to 72deg and zooms out up to 1.55x so all 8 board files stay framed."
+        "name": "sheet",
+        "value": "920px",
+        "purpose": "Phone layout: two-row header, bottom-sheet dock, full-width ledger, board fitted between header and sheet."
       }
     ]
   },
   "components": [
     {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one porcelain-filled action per panel (Play, Start game, Next puzzle), labelled in Oswald capitals.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Play Slate · 1000</button>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:rgba(255,255,255,0.05);color:var(--ink-primary);font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;font-size:0.82rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease;} .ds-btn-primary{background:#d9e1eb;border-color:#d9e1eb;color:var(--accent-ink);font-family:'Oswald',sans-serif;font-weight:500;font-size:0.86rem;letter-spacing:0.06em;text-transform:uppercase;} .ds-btn-primary:hover{background:#edf1f6;border-color:#edf1f6;} .ds-btn-primary:active{background:#c4cfdc;border-color:#c4cfdc;} .ds-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-utility",
+      "description": "Quiet hairline button for every non-primary action: Profile, Sign out, Analysis board.",
+      "html": "<button class=\"ds-btn\">Analysis board</button> <button class=\"ds-btn ds-btn-danger\">Delete for good</button>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:rgba(255,255,255,0.05);color:var(--ink-primary);font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;font-size:0.82rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease;} .ds-btn:hover{background:rgba(255,255,255,0.09);border-color:rgba(203,214,230,0.28);} .ds-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;} .ds-btn-danger{background:#e25343;border-color:#e25343;color:#fff;}"
+    },
+    {
+      "name": "Primary Navigation",
+      "kind": "nav",
+      "refersTo": "button-utility-active",
+      "description": "Five top-level sections in a slate capsule; the current one gets a slate wash and an amber underline.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-link is-active\" aria-current=\"page\" href=\"#\">Play</a><a class=\"ds-nav-link\" href=\"#\">Puzzles</a><a class=\"ds-nav-link\" href=\"#\">Learn</a><a class=\"ds-nav-link\" href=\"#\">Watch</a><a class=\"ds-nav-link\" href=\"#\">Compete</a></nav>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-nav{display:inline-flex;gap:2px;padding:4px;border-radius:var(--radius-md);border:1px solid var(--surface-border);background:var(--surface-rail);} .ds-nav-link{padding:6px 12px;border-radius:var(--radius-sm);color:var(--ink-secondary);text-decoration:none;font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;font-size:0.84rem;font-weight:500;transition:color 140ms ease,background-color 140ms ease;} .ds-nav-link:hover{color:var(--ink-primary);background:rgba(255,255,255,0.06);} .ds-nav-link.is-active{background:rgba(203,214,230,0.13);color:var(--ink-primary);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent);} .ds-nav-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "pill-status",
+      "description": "Grouped choices in a recessed well: Rated | Casual, colour, clock, puzzle mode.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Clock\"><button class=\"ds-seg-btn\" role=\"radio\" aria-checked=\"false\">Off</button><button class=\"ds-seg-btn is-active\" role=\"radio\" aria-checked=\"true\">3 | 2</button><button class=\"ds-seg-btn\" role=\"radio\" aria-checked=\"false\">5 min</button><button class=\"ds-seg-btn\" role=\"radio\" aria-checked=\"false\">10 min</button></div>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:var(--surface-well);} .ds-seg-btn{border:none;background:transparent;color:var(--ink-secondary);padding:5px 10px;border-radius:3px;font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;font-size:0.8rem;font-weight:500;cursor:pointer;transition:background-color 140ms ease,color 140ms ease;} .ds-seg-btn:hover{color:var(--ink-primary);} .ds-seg-btn.is-active{background:rgba(255,255,255,0.12);color:var(--ink-primary);font-weight:600;} .ds-seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Time-Control Tile",
+      "kind": "chip",
+      "refersTo": "button-primary",
+      "description": "Lobby grid tile: tabular time over a small category word; selection is an amber wash and line, never a fill.",
+      "html": "<div class=\"ds-tc-grid\"><button class=\"ds-tc\"><span class=\"ds-tc-time\">3 min</span><span class=\"ds-tc-cat\">blitz</span></button><button class=\"ds-tc is-active\"><span class=\"ds-tc-time\">5 min</span><span class=\"ds-tc-cat\">blitz</span></button><button class=\"ds-tc\"><span class=\"ds-tc-time\">10 min</span><span class=\"ds-tc-cat\">rapid</span></button></div>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-tc-grid{display:grid;grid-template-columns:repeat(3,96px);gap:6px;} .ds-tc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px 6px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:var(--surface-well);color:var(--ink-primary);cursor:pointer;transition:border-color 140ms ease,background-color 140ms ease;} .ds-tc:hover{border-color:rgba(203,214,230,0.3);} .ds-tc.is-active{border-color:var(--accent);background:var(--accent-wash);} .ds-tc-time{font-family:'Fragment Mono',monospace;font-variant-numeric:tabular-nums;font-size:0.95rem;} .ds-tc-cat{font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-secondary);} .ds-tc:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Dock with Tabs",
+      "kind": "card",
+      "refersTo": "drawer-cms",
+      "description": "The right-hand working surface on every board screen: tabs on top, scrolling body, pinned action foot.",
+      "html": "<section class=\"ds-dock\"><div class=\"ds-dock-tabs\"><button class=\"ds-dock-tab is-active\">Moves</button><button class=\"ds-dock-tab\">Chat</button><button class=\"ds-dock-tab\">Info</button></div><div class=\"ds-dock-body\"><ol class=\"ds-moves\"><li><span>1.</span><span>e4</span><span>c5</span></li><li><span>2.</span><span>Nf3</span><span>d6</span></li></ol></div><div class=\"ds-dock-foot\"><button class=\"ds-dock-cta\">Offer draw</button></div></section>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-dock{width:320px;display:flex;flex-direction:column;border-radius:var(--radius-md);border:1px solid var(--surface-border);background:var(--surface-drawer);box-shadow:-8px 18px 48px rgba(0,0,0,0.5);overflow:hidden;font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;} .ds-dock-tabs{display:flex;border-bottom:1px solid var(--surface-border);} .ds-dock-tab{flex:1;padding:11px 8px 9px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--ink-secondary);font:inherit;font-size:0.8rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;transition:color 140ms ease,border-color 140ms ease;} .ds-dock-tab:hover{color:var(--ink-primary);} .ds-dock-tab.is-active{color:var(--ink-primary);border-bottom-color:var(--accent);} .ds-dock-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;} .ds-dock-body{padding:12px 16px;} .ds-moves{margin:0;padding:0;list-style:none;font-family:'Fragment Mono',monospace;font-variant-numeric:tabular-nums;font-size:0.82rem;color:var(--ink-primary);} .ds-moves li{display:grid;grid-template-columns:32px 1fr 1fr;padding:3px 0;} .ds-moves li span:first-child{color:var(--ink-secondary);} .ds-dock-foot{padding:10px 12px;border-top:1px solid var(--surface-border);display:flex;justify-content:flex-end;} .ds-dock-cta{padding:7px 12px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:rgba(255,255,255,0.05);color:var(--ink-primary);font:inherit;font-size:0.82rem;font-weight:600;cursor:pointer;} .ds-dock-cta:hover{background:rgba(255,255,255,0.09);}"
+    },
+    {
+      "name": "Player Card with Clock",
+      "kind": "custom",
+      "refersTo": "rail-bottom",
+      "description": "Pinned at the board edge: avatar, name, rating and the clock; the running clock turns porcelain, the side to move gains an amber line.",
+      "html": "<div class=\"ds-player is-turn\"><span class=\"ds-avatar\">W</span><span class=\"ds-pname\">tanim913<span class=\"ds-prating\">1214</span></span><span class=\"ds-clock is-running\">4:52</span></div>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-player{display:flex;align-items:center;gap:10px;width:300px;padding:6px 6px 6px 8px;border-radius:var(--radius-md);border:1px solid var(--surface-border);background:var(--surface-rail);box-shadow:0 12px 32px rgba(0,0,0,0.4);font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;transition:border-color 200ms ease;} .ds-player.is-turn{border-color:color-mix(in srgb,var(--accent) 55%,transparent);} .ds-avatar{width:30px;height:30px;display:grid;place-items:center;border-radius:var(--radius-sm);background:rgba(255,255,255,0.06);color:var(--ink-primary);font-family:'Oswald',sans-serif;font-weight:600;} .ds-pname{flex:1;color:var(--ink-primary);font-size:0.86rem;font-weight:600;display:flex;gap:8px;align-items:baseline;} .ds-prating{font-family:'Fragment Mono',monospace;font-size:0.76rem;color:var(--ink-secondary);font-weight:400;} .ds-clock{min-width:82px;padding:5px 10px;border-radius:var(--radius-sm);background:rgba(0,0,0,0.35);color:var(--ink-secondary);font-family:'Fragment Mono',monospace;font-variant-numeric:tabular-nums;font-size:1.28rem;line-height:1.2;text-align:right;transition:background-color 160ms ease,color 160ms ease;} .ds-clock.is-running{background:rgba(215,224,236,0.92);color:#0d121d;}"
+    },
+    {
+      "name": "Atmosphere Theme Chip",
+      "kind": "chip",
+      "refersTo": "button-utility",
+      "description": "Bottom-rail atmosphere switch; the active world reads in amber text on a faint amber wash.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-chip\">Blue Hour</button><button class=\"ds-chip is-active\">Dawn</button><button class=\"ds-chip\">Storm</button><button class=\"ds-chip\">Clear</button><button class=\"ds-chip\">Kiln</button></div>",
+      "css": ":host{--bg-ground:#0c1324;--accent:#f09c38;--accent-ink:#0d121d;--ink-primary:#cbd6e6;--ink-secondary:#98abc4;--surface-border:rgba(203,214,230,0.16);--surface-rail:rgba(11,17,32,0.86);--surface-drawer:rgba(12,18,34,0.96);--surface-well:rgba(0,0,0,0.26);--accent-wash:color-mix(in srgb,#f09c38 13%,transparent);--radius-sm:4px;--radius-md:6px;} .ds-rail{display:inline-flex;gap:2px;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--surface-border);background:var(--surface-rail);box-shadow:0 12px 32px rgba(0,0,0,0.45);} .ds-chip{border:none;background:transparent;color:var(--ink-secondary);padding:5px 9px;border-radius:var(--radius-sm);font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;font-size:0.82rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:color 140ms ease,background-color 140ms ease;} .ds-chip:hover{color:var(--ink-primary);background:rgba(255,255,255,0.05);} .ds-chip.is-active{color:var(--accent);font-weight:600;background:rgba(240,156,56,0.12);} .ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
       "name": "CMS Studio Trigger",
       "kind": "button",
       "refersTo": "button-cms-trigger",
-      "description": "Amber-framed trigger on the bottom rail that opens the Headless CMS Studio slide-over drawer.",
+      "description": "Quiet hairline trigger on the bottom rail that opens the Headless CMS Studio slide-over drawer.",
       "html": "<button type=\"button\" class=\"ds-cms-trigger\">CMS Studio</button>",
-      "css": ".ds-cms-trigger { appearance: none; border: 1px solid var(--accent, #f09c38); background: rgba(240, 156, 56, 0.12); color: var(--accent, #f09c38); padding: 6px 14px; border-radius: 4px; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; } .ds-cms-trigger:hover { background: var(--accent, #f09c38); color: #0d121d; } .ds-cms-trigger:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
-    },
-    {
-      "name": "Primary & Secondary CMS Buttons",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Publish and clone action buttons used inside CMS Studio collection forms.",
-      "html": "<div style=\"display:flex;gap:8px\"><button type=\"button\" class=\"ds-cms-primary\">Publish Theme to CMS</button><button type=\"button\" class=\"ds-cms-secondary\">Save as New Preset</button></div>",
-      "css": ".ds-cms-primary, .ds-cms-secondary { appearance: none; border-radius: 4px; padding: 7px 12px; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: opacity 140ms ease, border-color 140ms ease; } .ds-cms-primary { border: 1px solid var(--accent, #f09c38); background: var(--accent, #f09c38); color: #0d121d; } .ds-cms-primary:hover { opacity: 0.9; } .ds-cms-secondary { border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(255, 255, 255, 0.05); color: #cbd6e6; } .ds-cms-secondary:hover { border-color: rgba(203, 214, 230, 0.38); } .ds-cms-primary:focus-visible, .ds-cms-secondary:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
-    },
-    {
-      "name": "Camera & Match Utility Bar",
-      "kind": "nav",
-      "refersTo": "button-utility",
-      "description": "Top-right segmented camera preset selector paired with Lucide SVG undo and reset icon buttons.",
-      "html": "<div class=\"ds-utility-wrap\"><div class=\"ds-camera-group\"><button type=\"button\" class=\"ds-util-btn is-active\">Studio</button><button type=\"button\" class=\"ds-util-btn\">Top</button><button type=\"button\" class=\"ds-util-btn\">Black</button><button type=\"button\" class=\"ds-util-btn\">Low</button></div><div class=\"ds-camera-group\"><button type=\"button\" class=\"ds-util-btn ds-icon-btn\" aria-label=\"Undo last move\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/></svg></button><button type=\"button\" class=\"ds-util-btn ds-icon-btn\" aria-label=\"Reset match\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg></button></div></div>",
-      "css": ".ds-utility-wrap { display: inline-flex; align-items: center; gap: 10px; } .ds-camera-group { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 6px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(11, 17, 32, 0.86); } .ds-util-btn { appearance: none; border: none; background: transparent; color: #98abc4; padding: 5px 10px; border-radius: 4px; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: color 140ms ease, background-color 140ms ease; } .ds-util-btn:hover { color: #cbd6e6; background: rgba(255, 255, 255, 0.06); } .ds-util-btn.is-active { color: #0d121d; background: var(--accent, #f09c38); font-weight: 600; } .ds-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; } .ds-util-btn:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
-    },
-    {
-      "name": "Atmosphere & Turn Status Pills",
-      "kind": "chip",
-      "refersTo": "pill-status",
-      "description": "Full-pill telemetry readouts displaying active time/atmosphere and current chess turn or check state.",
-      "html": "<div style=\"display:flex;gap:10px;flex-wrap:wrap\"><div class=\"ds-status-pill\"><span class=\"ds-beacon-dot\"></span><span>Blue Hour · 20:40</span></div><div class=\"ds-status-pill\"><span class=\"ds-turn-swatch\"></span><span>White to move</span></div><div class=\"ds-status-pill is-check\"><span class=\"ds-turn-swatch is-black\"></span><span>Black in Check</span></div></div>",
-      "css": ".ds-status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(11, 17, 32, 0.86); color: #cbd6e6; font-family: \"Hanken Grotesk\", sans-serif; font-size: 0.82rem; font-weight: 500; letter-spacing: 0.01em; } .ds-status-pill.is-check { border-color: #e25343; } .ds-beacon-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px dashed var(--accent, #f09c38); box-shadow: inset 0 0 0 2px rgba(240, 156, 56, 0.35); } .ds-turn-swatch { width: 10px; height: 10px; border-radius: 50%; background: #e6edf7; border: 1px solid rgba(255, 255, 255, 0.4); } .ds-turn-swatch.is-black { background: #1b2230; border-color: var(--accent, #f09c38); }"
-    },
-    {
-      "name": "Bottom Telemetry Rail",
-      "kind": "nav",
-      "refersTo": "rail-bottom",
-      "description": "Anchored bottom stage bar combining CMS atmosphere chips, tabular algebraic notation, AI/2P mode toggle, and CMS trigger.",
-      "html": "<div class=\"ds-bottom-rail\"><div class=\"ds-rail-group\"><button type=\"button\" class=\"ds-theme-chip\">Dawn</button><button type=\"button\" class=\"ds-theme-chip is-active\">Blue Hour</button><button type=\"button\" class=\"ds-theme-chip\">Kiln</button></div><div class=\"ds-rail-divider\"></div><div class=\"ds-notation\">1. e4 c5 &nbsp; 2. Nf3 d6</div><div class=\"ds-rail-divider\"></div><div class=\"ds-rail-group\"><div class=\"ds-mode-toggle\"><button type=\"button\" class=\"ds-mode-btn is-active\">vs AI</button><button type=\"button\" class=\"ds-mode-btn\">2P</button></div><button type=\"button\" class=\"ds-diff-btn\">Lv.2</button></div></div>",
-      "css": ".ds-bottom-rail { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(11, 17, 32, 0.86); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); color: #cbd6e6; font-family: \"Hanken Grotesk\", sans-serif; } .ds-rail-group { display: flex; align-items: center; gap: 6px; } .ds-rail-divider { width: 1px; height: 22px; background: rgba(203, 214, 230, 0.16); } .ds-theme-chip { appearance: none; border: none; background: transparent; color: #98abc4; padding: 5px 9px; border-radius: 4px; font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: color 140ms ease, background-color 140ms ease; } .ds-theme-chip:hover { color: #cbd6e6; background: rgba(255, 255, 255, 0.06); } .ds-theme-chip.is-active { color: var(--accent, #f09c38); font-weight: 600; background: rgba(240, 156, 56, 0.12); } .ds-notation { font-family: \"Fragment Mono\", monospace; font-size: 0.82rem; font-variant-numeric: tabular-nums; color: #cbd6e6; white-space: nowrap; } .ds-mode-toggle { display: inline-flex; border: 1px solid rgba(203, 214, 230, 0.16); border-radius: 4px; overflow: hidden; } .ds-mode-btn, .ds-diff-btn { appearance: none; border: none; background: transparent; color: #98abc4; padding: 5px 10px; font-size: 0.8rem; font-weight: 500; cursor: pointer; } .ds-mode-btn.is-active { background: rgba(255, 255, 255, 0.12); color: #cbd6e6; font-weight: 600; } .ds-diff-btn { border: 1px solid rgba(203, 214, 230, 0.16); border-radius: 4px; font-family: \"Fragment Mono\", monospace; font-variant-numeric: tabular-nums; } .ds-diff-btn:hover { border-color: var(--accent, #f09c38); color: #cbd6e6; } .ds-theme-chip:focus-visible, .ds-mode-btn:focus-visible, .ds-diff-btn:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
-    },
-    {
-      "name": "CMS Collection Card",
-      "kind": "card",
-      "refersTo": "card-cms-item",
-      "description": "Selectable theme, shader preset, or scenario card inside the CMS Studio drawer with material swatches.",
-      "html": "<button type=\"button\" class=\"ds-cms-card is-active\"><div class=\"ds-cms-card-row\"><span class=\"ds-cms-card-title\">Blue-Hour Caustics Nocturne</span><span class=\"ds-swatches\"><span class=\"ds-swatch\" style=\"background:#0c1324\"></span><span class=\"ds-swatch\" style=\"background:#354b6e\"></span><span class=\"ds-swatch\" style=\"background:#d7e0ec\"></span><span class=\"ds-swatch\" style=\"background:#f09c38\"></span></span></div><span class=\"ds-cms-card-desc\">Wet obsidian slate over cobalt rain-caustic ripples and amber transit reflections.</span></button>",
-      "css": ".ds-cms-card { appearance: none; text-align: left; width: 100%; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(255, 255, 255, 0.03); border-radius: 4px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: border-color 140ms ease, background-color 140ms ease; font-family: \"Hanken Grotesk\", sans-serif; } .ds-cms-card:hover { border-color: rgba(203, 214, 230, 0.38); } .ds-cms-card.is-active { border-color: var(--accent, #f09c38); background: rgba(240, 156, 56, 0.1); } .ds-cms-card:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; } .ds-cms-card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-cms-card-title { font-weight: 600; color: #cbd6e6; font-size: 0.88rem; } .ds-cms-card-desc { font-size: 0.78rem; color: #98abc4; line-height: 1.45; } .ds-swatches { display: inline-flex; gap: 4px; } .ds-swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.22); }"
-    },
-    {
-      "name": "CMS Uniform Slider & Text Field",
-      "kind": "input",
-      "refersTo": "input-cms",
-      "description": "Live GLSL uniform slider with tabular readout paired with a recessed dark CMS scenario text input.",
-      "html": "<div class=\"ds-cms-form\"><div class=\"ds-field-row\"><label class=\"ds-field-label\"><span>Ripple Amplitude</span><span class=\"ds-field-val\">1.00</span></label><input class=\"ds-range\" type=\"range\" min=\"0\" max=\"2\" step=\"0.05\" value=\"1\" /></div><div class=\"ds-field-row\"><label class=\"ds-field-label\"><span>Scenario Title</span></label><input class=\"ds-input\" type=\"text\" placeholder=\"Midnight Tactical Study\" /></div></div>",
-      "css": ".ds-cms-form { display: flex; flex-direction: column; gap: 10px; font-family: \"Hanken Grotesk\", sans-serif; } .ds-field-row { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #98abc4; } .ds-field-val { font-family: \"Fragment Mono\", monospace; font-variant-numeric: tabular-nums; color: #cbd6e6; } .ds-input { width: 100%; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(203, 214, 230, 0.16); border-radius: 4px; padding: 7px 9px; font-size: 0.82rem; color: #cbd6e6; font-family: inherit; } .ds-input:focus-visible, .ds-range:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; } .ds-range { width: 100%; accent-color: var(--accent, #f09c38); }"
-    },
-    {
-      "name": "Headless CMS Studio Drawer Header & Tabs",
-      "kind": "custom",
-      "refersTo": "drawer-cms",
-      "description": "Signature slide-over panel header with condensed Oswald title, monospace API status, and 4-column collection tabs.",
-      "html": "<aside class=\"ds-cms-drawer\"><div class=\"ds-drawer-header\"><div><h2 class=\"ds-drawer-title\">Headless CMS Studio</h2><p class=\"ds-api-status\">Connected · /api/cms v1.1.0</p></div><button type=\"button\" class=\"ds-close-btn\" aria-label=\"Close CMS Studio\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div><div class=\"ds-cms-tabs\"><button type=\"button\" class=\"ds-cms-tab is-active\">Themes</button><button type=\"button\" class=\"ds-cms-tab\">GLSL Shaders</button><button type=\"button\" class=\"ds-cms-tab\">Scenarios</button><button type=\"button\" class=\"ds-cms-tab\">Lore &amp; API</button></div></aside>",
-      "css": ".ds-cms-drawer { width: min(410px, 100%); border-radius: 6px; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(12, 18, 34, 0.96); box-shadow: -8px 18px 48px rgba(0, 0, 0, 0.62); color: #cbd6e6; overflow: hidden; font-family: \"Hanken Grotesk\", sans-serif; } .ds-drawer-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid rgba(203, 214, 230, 0.16); } .ds-drawer-title { margin: 0; font-family: \"Oswald\", sans-serif; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; line-height: 1.2; } .ds-api-status { margin: 2px 0 0; font-size: 0.76rem; font-family: \"Fragment Mono\", monospace; color: #98abc4; } .ds-close-btn { appearance: none; border: none; background: transparent; color: #98abc4; width: 30px; height: 28px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; } .ds-close-btn:hover { color: #cbd6e6; background: rgba(255, 255, 255, 0.06); } .ds-cms-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid rgba(203, 214, 230, 0.16); } .ds-cms-tab { appearance: none; border: none; border-bottom: 2px solid transparent; background: transparent; color: #98abc4; padding: 10px 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; } .ds-cms-tab:hover { color: #cbd6e6; } .ds-cms-tab.is-active { color: var(--accent, #f09c38); border-bottom-color: var(--accent, #f09c38); background: rgba(240, 156, 56, 0.07); } .ds-close-btn:focus-visible, .ds-cms-tab:focus-visible { outline: 2px solid var(--accent, #f09c38); outline-offset: 2px; }"
+      "css": ".ds-cms-trigger { appearance: none; border: 1px solid rgba(203, 214, 230, 0.16); background: rgba(255, 255, 255, 0.04); color: #98abc4; padding: 6px 14px; border-radius: 4px; font-family: \"Hanken Grotesk\", system-ui, -apple-system, sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; } .ds-cms-trigger:hover { background: rgba(255, 255, 255, 0.09); color: #cbd6e6; } .ds-cms-trigger:focus-visible { outline: 2px solid #f09c38; outline-offset: 2px; }"
     }
   ],
   "narrative": {
     "northStar": "The Wet Obsidian & Kiln Sanctuary",
-    "overview": "Visual Chess frames a full-bleed 3D WebGL stage (`100vw × 100vh`) where custom GLSL shaders turn the board and surrounding table into reactive nocturnal slate or kiln-fired ceramic. Its primary world, **Blue-Hour Caustics Nocturne**, bathes brushed obsidian tiles and glazed porcelain pieces in cobalt raindrop ripples, directional key light, and localized amber transit reflections. Through the live Headless CMS (`KilnCmsClient`), the same stage morphs smoothly into **Kiln Celadon & Charred Cedar** and three sibling atmospheres (`Dawn`, `Storm`, `Clear`), keeping every HUD surface razor-slim around the perimeter so the 3D match never surrenders center stage.\n\nHUD chrome rejects frosted glassmorphism (`backdrop-filter` is absent by design) and generic SaaS card stacks in favor of dense, high-alpha dark slate rails framed by crisp `1px` mist hairlines. Condensed architectural uppercase typography anchors spatial orientation, tabular monospace tracks algebraic move history and GLSL shader uniforms, and Rive (`Main State Machine` mode toggle) plus Lottie (`TurnBeacon` loop and `CaptureBurst` shockwave) reserve continuous motion strictly for live game telemetry.",
+    "overview": "Kilnmate frames a full-bleed 3D WebGL stage (`100vw × 100vh`) where custom GLSL shaders turn the board and surrounding table into reactive nocturnal slate or kiln-fired ceramic. Its primary world, **Blue-Hour Caustics Nocturne**, bathes brushed obsidian tiles and glazed porcelain pieces in cobalt raindrop ripples, directional key light, and localized amber transit reflections. Through the live Headless CMS (`KilnCmsClient`), the same stage morphs smoothly into **Kiln Celadon & Charred Cedar** and three sibling atmospheres (`Dawn`, `Storm`, `Clear`), keeping every HUD surface razor-slim around the perimeter so the 3D match never surrenders center stage. The same stage persists behind every screen of the platform (lobby, play, review, analysis, puzzles, lessons, tournaments, profiles): screens change the panels around the board, never the board's world.\n\nHUD chrome rejects frosted glassmorphism (`backdrop-filter` is absent by design) and generic SaaS card stacks in favor of dense, high-alpha dark slate rails framed by crisp `1px` mist hairlines. Condensed architectural uppercase typography anchors spatial orientation, tabular monospace tracks algebraic move history and GLSL shader uniforms, and Rive (`Main State Machine` rated/casual toggle) plus Lottie (`TurnBeacon` loop and `CaptureBurst` shockwave) reserve continuous motion strictly for live game telemetry.",
     "keyCharacteristics": [
-      "Edge-to-edge Three.js WebGL stage (`ACESFilmicToneMapping`, `2048×2048` soft shadows, `FogExp2` horizon) occupying 100% of the viewport with perimeter-pinned HUD rails.",
+      "Edge-to-edge Three.js WebGL stage (`ACESFilmicToneMapping`, on-demand `PCFShadowMap` sized by quality tier, `FogExp2` horizon) occupying 100% of the viewport with perimeter-pinned HUD rails.",
       "Dual-world GLSL material system: concentric rain-caustic water ripples and falling mist droplets (`uShaderMode = 0.0`) smoothly interpolating (`dt * 4.5`) into shou-sugi-ban cedar grain, thermal shimmer, and rising embers (`uShaderMode = 1.0`).",
-      "Porcelain and stoneware chess pieces augmented via `onBeforeCompile` with Voronoi ceramic glaze crazing (`cracklePattern`) and Fresnel rim separation (`uFresnelPower`).",
+      "Porcelain and stoneware chess pieces augmented via `onBeforeCompile` with Voronoi ceramic glaze crazing (`cracklePattern`, baked once into a texture by `bakeCrackleTexture`), Fresnel rim separation (`uFresnelPower`) and form shading on pale glaze (`uFormStrength`).",
       "Self-hosted variable and monospace typography (`Oswald`, `Hanken Grotesk`, `Fragment Mono`) paired with live-rebound CSS custom properties (`--bg-ground`, `--accent`) and opaque-leaning slate chrome."
     ],
     "rules": [
       {
         "name": "The Perimeter Amber Rule",
-        "body": "Warm amber (`--accent`) is reserved strictly for active state, legal-move telemetry, focus rings, and primary CMS triggers; passive chrome and board surfaces stay cool obsidian or charred cedar so every amber signal reads immediately.",
+        "body": "Warm amber (`--accent`) is reserved strictly for live state: the side to move, selection and legal-move telemetry, the current nav section's underline, the chosen tile or bot, and focus rings. It is never a button fill. Calls to action are porcelain, passive chrome and board surfaces stay cool obsidian or charred cedar, and so every amber signal reads as \"this is happening now\".",
         "section": "colors"
       },
       {
@@ -491,8 +514,13 @@
       },
       {
         "name": "The Center-Cleared Stage Rule",
-        "body": "Interactive 2D overlays never sit over the central 60% of the viewport during normal play; drawers dock right (`410px` max) above the bottom rail, and only modal pawn promotion claims the center.",
+        "body": "Interactive 2D overlays never sit over the board during normal play: the dock, ledger and player cards reserve their width and the camera re-centres the board in what is left. Only pawn promotion and the result modal claim the center.",
         "section": "layout"
+      },
+      {
+        "name": "The Readable Glaze Rule",
+        "body": "White pieces are never lit flat. On pale glaze, fill light (sky hemisphere, back fill, rim) falls to about a third on the side facing away from the key light, and the foot darkens toward the board (`uFormStrength = 1`), so every silhouette reads in every atmosphere. Pale piece colours stay at or below `#c2ccd8`; brighter bases push the lit side into the tone curve's shoulder and erase the shape.",
+        "section": "elevation"
       },
       {
         "name": "The No-Glassmorphism Rule",
@@ -501,11 +529,13 @@
       }
     ],
     "dos": [
-      "**Do** keep the 3D WebGL board full-bleed (`100vw × 100vh`) and confine all persistent controls to the top-edge chrome (`22px 28px` inset) and anchored bottom rail (`bottom: 18px`).",
+      "**Do** keep the 3D WebGL board full-bleed (`100vw × 100vh`) and confine persistent controls to the top chrome, the bottom rail, the right dock and the left ledger; tell the stage how much width a panel takes so the board re-centres.",
       "**Do** resolve theme colors (`--bg-ground`, `--accent`) and shader uniforms (`uTableBase`, `uAccentColor`, `uKeyLightColor`, `uCrackleIntensity`, `uRoughness`) through the Headless CMS schema rather than hardcoding parallel visual states.",
-      "**Do** use `Fragment Mono` with `tabular-nums` for algebraic move pairs, AI depth (`Lv.1–Lv.3`), and shader parameter readouts, and `Oswald` uppercase (`-0.025em` to `0.02em`) for stage and dialog headings.",
+      "**Do** use `Fragment Mono` with `tabular-nums` for algebraic move pairs, clocks, ratings and rating deltas, engine evaluations, and shader parameter readouts, and `Oswald` uppercase (`-0.025em` to `0.02em`) for stage and dialog headings.",
       "**Do** preserve high-alpha dark slate surfaces (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) with `1px` `rgba(203, 214, 230, 0.16)` hairlines for crisp contrast over animated GLSL caustics.",
-      "**Do** maintain piece-vs-tile luminance separation via directional key lights, back-rim `SpotLight`, and Voronoi/Fresnel ceramic shader rims (`uFresnelPower`)."
+      "**Do** maintain piece-vs-tile luminance separation via directional key lights, back-rim `SpotLight`, and Voronoi/Fresnel ceramic shader rims (`uFresnelPower`).",
+      "**Do** check a new atmosphere's white pieces for shape, not just brightness: keep the pale glaze at or below `#c2ccd8` and form shading on, and compare the lit and shaded sides of a rook before shipping the theme.",
+      "**Do** fill the single primary action per panel with porcelain and set its label in `Oswald` capitals; let amber mark what is live, not what is clickable."
     ],
     "donts": [
       "**Don't** introduce `backdrop-filter: blur()`, glassmorphism panels, or bright opaque sidebars that wash out the wet obsidian rain caustics or charred cedar grain.",

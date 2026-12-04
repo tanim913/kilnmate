@@ -66,9 +66,13 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
         float life = fract(t * 0.38 + rnd * 6.2831);
         float d = length(center);
         float ringRadius = life * 1.25;
-        float ring = sin((d - ringRadius) * freq * 2.4);
-        float env = exp(-abs(d - ringRadius) * 6.8) * (1.0 - life) * smoothstep(0.0, 0.08, life);
-        accum += ring * env;
+        float gap = abs(d - ringRadius);
+        // exp(-0.8 * 6.8) < 0.005: rings this far from the pixel add nothing visible.
+        if (gap < 0.8) {
+          float ring = sin((d - ringRadius) * freq * 2.4);
+          float env = exp(-gap * 6.8) * (1.0 - life) * smoothstep(0.0, 0.08, life);
+          accum += ring * env;
+        }
       }
     }
     return accum * aaFade;
