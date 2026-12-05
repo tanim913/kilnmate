@@ -13,8 +13,10 @@ export interface Settings {
   premoves: boolean;
   confirmMoves: boolean;
   animationSpeed: number;
-  cameraPreset: 'studio' | 'top' | 'low' | 'flat';
+  cameraPreset: 'player' | 'studio' | 'top' | 'low' | 'flat';
   cameraLocked: boolean;
+  /** Which round of default-view changes this copy has been through (see migrateSettings). */
+  viewDefaults: number;
   /** The view saved when the camera was locked; null means the chosen preset. */
   cameraPose: CameraPose | null;
   /** Auto-turn the camera to your side in online and bot games. */
@@ -36,8 +38,9 @@ export const DEFAULT_SETTINGS: Settings = {
   premoves: true,
   confirmMoves: false,
   animationSpeed: 1,
-  cameraPreset: 'studio',
-  cameraLocked: false,
+  cameraPreset: 'player',
+  cameraLocked: true,
+  viewDefaults: 2,
   cameraPose: null,
   autoOrient: true,
   haptics: true,
@@ -47,10 +50,23 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const KEY = 'kilnmate.settings.v1';
 
+/** Upgrades settings saved by an older build (this device's or the profile's copy). */
+export function migrateSettings(saved: Partial<Settings>): Partial<Settings> {
+  // v2 (Dec 2026): everyone starts once on the locked Player view; they can unlock after.
+  if ((saved.viewDefaults ?? 1) < 2) {
+    return { ...saved, cameraLocked: true, cameraPose: null, cameraPreset: 'player', viewDefaults: 2 };
+  }
+  return saved;
+}
+
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = migrateSettings(JSON.parse(raw) as Partial<Settings>);
+      localStorage.setItem(KEY, JSON.stringify(saved));
+      return { ...DEFAULT_SETTINGS, ...saved };
+    }
   } catch {
     /* corrupted storage */
   }

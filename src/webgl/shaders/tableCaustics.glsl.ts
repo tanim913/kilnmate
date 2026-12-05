@@ -30,6 +30,7 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
   uniform vec3 uCheckWorldPos;
   uniform float uCheckIntensity;
   uniform float uRainBoost;        // 1 = normal; >1 intensifies (time scramble / eval tension)
+  uniform float uClean;            // 1 = clean theme: a plain, evenly lit table
 
   #ifndef QUALITY
   #define QUALITY 2
@@ -94,7 +95,7 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
     // Only shade the world(s) actually visible: both run only while morphing between them.
     vec3 rainColor = vec3(0.0);
     vec3 kilnColor = vec3(0.0);
-    if (uShaderMode < 0.999) {
+    if (uShaderMode < 0.999 && uClean < 0.999) {
       // --- Mode 0: Blue-Hour Wet Obsidian & Rain Caustics ---
       float r1 = rainRippleField(p * 0.40, uTime, uRippleFrequency * 0.85, aaFade);
       #if QUALITY >= 1
@@ -124,7 +125,7 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
       rainColor += uKeyLightColor * boardHalo;
 
     }
-    if (uShaderMode > 0.001) {
+    if (uShaderMode > 0.001 && uClean < 0.999) {
       // --- Mode 1: Kiln Charred Shou-Sugi-Ban Cedar & Heat Shimmer ---
       float grainWave = sin(p.x * 16.0 + noise2(p * vec2(2.0, 0.35)) * 6.5);
       float fineGrain = noise2(p * vec2(18.0, 2.5));
@@ -146,6 +147,14 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
     // Blend between Rain Nocturne (0.0) and Kiln Cedar (1.0)
     vec3 finalColor = mix(rainColor, kilnColor, clamp(uShaderMode, 0.0, 1.0));
 
+    // Clean: a soft pool of light under the board and a contact shadow at its edge, nothing else.
+    if (uClean > 0.001) {
+      float pool = exp(-radialDist * radialDist * 0.005);
+      vec3 cleanColor = uTableBase * (0.82 + 0.3 * pool);
+      cleanColor *= 1.0 - 0.4 * exp(-outsideBoard * 2.2) * step(0.0001, outsideBoard);
+      finalColor = mix(finalColor, cleanColor, uClean);
+    }
+
     // --- Live Game-State Floor Reflection (shared across worlds) ---
     if (uActiveIntensity > 0.01) {
       float selDist = length(p - uActiveWorldPos.xz);
@@ -162,8 +171,11 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
 
     // Deep studio horizon vignette
     float vignette = smoothstep(26.0, 5.5, radialDist);
-    finalColor *= mix(0.28, 1.0, vignette);
+    finalColor *= mix(mix(0.4, 0.8, uClean), 1.0, vignette);
 
     gl_FragColor = vec4(finalColor, 1.0);
+    // The clean table is shown as authored (like the squares and the backdrop); the atmospheric
+    // worlds were tuned in linear output and keep it.
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(gl_FragColor).rgb, uClean);
   }
 `;

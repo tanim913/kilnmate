@@ -71,6 +71,8 @@ export function botDriver(bot: BotProfile, userColor: Color, tc?: string): GameD
     canMove: (c) => c === userColor && !thinking,
     canPremove: (c) => c === userColor,
     onUserMove: () => {
+      // A hint is only good for the position it was asked in.
+      game.arrows.value = [];
       void maybeReply();
     },
     onGameOver: (r) => {
@@ -80,8 +82,11 @@ export function botDriver(bot: BotProfile, userColor: Color, tc?: string): GameD
       alive = false;
     },
     hint: () => {
+      const plyAsked = game.engine.ply;
       void import('../review/analyzeGame').then(async ({ evaluatePosition }) => {
         const ev = await evaluatePosition(game.engine.getFen(), 12);
+        // The player may have moved while the engine was thinking: a stale arrow would mislead.
+        if (!alive || game.engine.ply !== plyAsked || game.result.value) return;
         if (ev.best) {
           game.arrows.value = [{ from: ev.best.slice(0, 2) as never, to: ev.best.slice(2, 4) as never, color: '#8fbf5a', opacity: 0.85 }];
           playSound('notify');

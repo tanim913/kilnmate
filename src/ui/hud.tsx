@@ -121,6 +121,7 @@ export function NavButtons({ extra }: { extra?: JSX.Element }): JSX.Element {
 export function CameraCluster(): JSX.Element {
   const s = settings.value;
   const presets: Array<[typeof s.cameraPreset, string]> = [
+    ['player', 'Player'],
     ['studio', 'Studio'],
     ['top', 'Top'],
     ['low', 'Low'],
@@ -239,6 +240,9 @@ export function Toasts(): JSX.Element {
               {t.action.label}
             </button>
           )}
+          <button type="button" class="util-btn icon-btn toast-close" aria-label="Dismiss" onClick={() => (toasts.value = toasts.value.filter((x) => x.id !== t.id))}>
+            <Icon node={X} size={14} />
+          </button>
         </div>
       ))}
     </div>

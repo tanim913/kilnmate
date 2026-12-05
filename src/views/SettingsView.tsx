@@ -134,15 +134,16 @@ export function SettingsView(): JSX.Element {
         <Choice
           k="cameraPreset"
           label="Camera"
-          hint="Flat is a top-down view, closest to a 2D board."
+          hint="Player looks straight down the board from your side. Flat is top-down, closest to a 2D board."
           options={[
+            ['player', 'Player'],
             ['studio', 'Studio'],
             ['top', 'Top'],
             ['low', 'Low'],
             ['flat', 'Flat'],
           ]}
         />
-        <Toggle k="cameraLocked" label="Lock camera" hint="Keeps the view exactly where you left it: no dragging or zooming until you unlock." />
+        <Toggle k="cameraLocked" label="Lock camera" hint="Holds the chosen view, or the one you locked from the board: no dragging or zooming until you unlock." />
         <Toggle k="autoOrient" label="Turn the board to my side" />
       </section>
 

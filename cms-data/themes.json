@@ -83,5 +83,22 @@
     "keyLightColor": "#ffb978",
     "crackleIntensity": 0.65,
     "glazeRoughness": 0.22
+  },
+  {
+    "id": "clean-studio",
+    "name": "Clean Studio",
+    "shortLabel": "Clean",
+    "timeLabel": "Clean · Daylight",
+    "summary": "Plain white and charcoal squares on a neutral grey table, even light, no effects: the board at its most readable.",
+    "shaderMode": "clean",
+    "tableBase": "#2a2d32",
+    "lightSquare": "#ebe9e4",
+    "darkSquare": "#4b4f57",
+    "whitePiece": "#f2f1ed",
+    "blackPiece": "#17191d",
+    "accentColor": "#e0a23e",
+    "keyLightColor": "#ffffff",
+    "crackleIntensity": 0,
+    "glazeRoughness": 0.38
   }
 ]

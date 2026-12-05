@@ -11,6 +11,8 @@ export interface PieceShaderUniforms {
   uKeyDir: { value: THREE.Vector3 };
   /** 0 = flat (old look), 1 = full form shading on white pieces. */
   uFormStrength: { value: number };
+  /** Darkens a white piece's silhouette edge so it keeps its outline on pale squares (0–1). */
+  uInkEdge: { value: number };
 }
 
 /**
@@ -140,6 +142,7 @@ export function createCeramicPieceMaterial(
     shader.uniforms.uCrackleMap = sharedUniforms.uCrackleMap;
     shader.uniforms.uKeyDir = sharedUniforms.uKeyDir;
     shader.uniforms.uFormStrength = sharedUniforms.uFormStrength;
+    shader.uniforms.uInkEdge = sharedUniforms.uInkEdge;
     shader.uniforms.uDissolve = dissolve ? dissolve.uDissolve : { value: 0 };
     shader.uniforms.uEmberColor = dissolve ? dissolve.uEmberColor : { value: new THREE.Color('#f09c38') };
 
@@ -185,7 +188,8 @@ export function createCeramicPieceMaterial(
 
         uniform sampler2D uCrackleMap;
         uniform vec3 uKeyDir;
-        uniform float uFormStrength;`,
+        uniform float uFormStrength;
+        uniform float uInkEdge;`,
       )
       .replace(
         '#include <color_fragment>',
@@ -223,8 +227,14 @@ export function createCeramicPieceMaterial(
         '#include <dithering_fragment>',
         `vec3 viewDirW = normalize(vViewPosition);
         float fresnel = pow(1.0 - clamp(abs(dot(normalize(vNormal), viewDirW)), 0.0, 1.0), max(1.3, uFresnelPower * 0.82));
-        float rimBoost = uIsWhite > 0.5 ? 0.22 : 0.68;
+        float rimBoost = uIsWhite > 0.5 ? 0.22 * (1.0 - uInkEdge * 0.7) : 0.68;
         gl_FragColor.rgb += uRimColor * fresnel * (rimBoost + uHighlight * 0.45);
+        if (uIsWhite > 0.5 && uInkEdge > 0.0) {
+          // A soft dark contour where the surface turns away from the eye: the silhouette stays
+          // legible against pale squares and bright backgrounds.
+          float edge = 1.0 - clamp(abs(dot(normalize(vNormal), viewDirW)), 0.0, 1.0);
+          gl_FragColor.rgb *= 1.0 - uInkEdge * 0.5 * smoothstep(0.55, 0.95, edge);
+        }
         if (uDissolve > 0.0) {
           float ember = 1.0 - smoothstep(0.0, 0.07, dissolveField - uDissolve);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uEmberColor * 2.2, ember);

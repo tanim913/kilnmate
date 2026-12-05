@@ -93,10 +93,9 @@ export function bindSceneEffects(scene: ChessScene): void {
   effect(() => {
     const s = settings.value;
     if (scene.getCameraPreset() !== s.cameraPreset) scene.setCameraPreset(s.cameraPreset);
-    const locked = scene.setCameraLocked(s.cameraLocked, s.cameraPose);
-    // Locked from Settings (no saved view yet): remember the view the scene captured.
-    if (s.cameraLocked && !s.cameraPose && locked) queueMicrotask(() => updateSettings({ cameraPose: locked }));
-    else if (!s.cameraLocked && s.cameraPose) queueMicrotask(() => updateSettings({ cameraPose: null }));
+    // No saved view: the lock holds the chosen preset.
+    scene.setCameraLocked(s.cameraLocked, s.cameraPose);
+    if (!s.cameraLocked && s.cameraPose) queueMicrotask(() => updateSettings({ cameraPose: null }));
   });
   effect(() => {
     scene.setStageInsets(stageInsets.value);

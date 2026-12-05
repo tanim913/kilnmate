@@ -18,7 +18,7 @@ import {
 import { MOTES_FRAGMENT, MOTES_VERTEX } from './shaders/atmosphericMotes.glsl';
 import { ArrowLayer, type BoardArrow } from './ArrowLayer';
 
-export type CameraViewPreset = 'studio' | 'top' | 'low' | 'flat' | 'black';
+export type CameraViewPreset = 'player' | 'studio' | 'top' | 'low' | 'flat' | 'black';
 /** A free camera view, stored from White's side so it can be mirrored when the board flips. */
 export interface CameraPose {
   pos: [number, number, number];
@@ -77,6 +77,8 @@ export function squareToWorld(square: Square): THREE.Vector3 {
 
 /** Camera presets from White's side. Black's side mirrors x/z. */
 const WHITE_PRESETS: Record<Exclude<CameraViewPreset, 'black'>, { pos: THREE.Vector3; target: THREE.Vector3; fovMul?: number }> = {
+  // Straight behind the player and high enough that no piece hides another: the default.
+  player: { pos: new THREE.Vector3(0, 14.6, 10.6), target: new THREE.Vector3(0, -0.35, 0.15) },
   studio: { pos: new THREE.Vector3(-4.6, 8.8, 10.8), target: new THREE.Vector3(0, -0.25, 0.55) },
   top: { pos: new THREE.Vector3(0.0, 13.6, 0.8), target: new THREE.Vector3(0, 0.0, 0.25) },
   low: { pos: new THREE.Vector3(6.8, 4.6, 7.8), target: new THREE.Vector3(0, 0.35, 0.15) },
@@ -195,6 +197,9 @@ export class ChessScene {
 
   private targetShaderMode = 0.0;
   private currentShaderMode = 0.0;
+  private targetClean = 0.0;
+  private currentClean = 0.0;
+  private backFillLight!: THREE.DirectionalLight;
   private rainBoostTarget = 1;
   private hoveredSquare: Square | null = null;
   private decor: BoardDecor = { selected: null, legalTargets: [], captureTargets: [] };
@@ -203,7 +208,7 @@ export class ChessScene {
   private animSpeed = 1;
 
   private orientation: Color = 'w';
-  private preset: Exclude<CameraViewPreset, 'black'> = 'studio';
+  private preset: Exclude<CameraViewPreset, 'black'> = 'player';
   private locked = false;
   /** The user's own view while the camera is locked (White's frame); null means the preset. */
   private customPose: CameraPose | null = null;
@@ -216,8 +221,8 @@ export class ChessScene {
   private viewOffsetYTarget = 0;
   private cameraTransition = {
     active: false,
-    targetPos: WHITE_PRESETS.studio.pos.clone(),
-    targetLook: WHITE_PRESETS.studio.target.clone(),
+    targetPos: WHITE_PRESETS.player.pos.clone(),
+    targetLook: WHITE_PRESETS.player.target.clone(),
     targetFov: 40,
   };
 
@@ -277,12 +282,12 @@ export class ChessScene {
     // Image-based lighting gives the glaze real reflections (prefiltered once).
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.32;
+    this.scene.environmentIntensity = 0.36;
     pmrem.dispose();
 
     const aspect = w / h;
     this.camera = new THREE.PerspectiveCamera(this.computeFov(aspect), aspect, 0.1, 120);
-    const initial = this.presetPose('studio', aspect);
+    const initial = this.presetPose('player', aspect);
     this.camera.position.copy(initial.pos);
     this.cameraTransition.targetPos.copy(initial.pos);
     this.cameraTransition.targetLook.copy(initial.target);
@@ -303,7 +308,7 @@ export class ChessScene {
     });
 
     // Lighting
-    this.ambientLight = new THREE.HemisphereLight('#b7c9e6', initialTheme.tableBase, 0.72);
+    this.ambientLight = new THREE.HemisphereLight('#b7c9e6', initialTheme.tableBase, 0.8);
     this.scene.add(this.ambientLight);
 
     this.keyLight = new THREE.DirectionalLight(initialTheme.keyLightColor, 2.25);
@@ -321,9 +326,9 @@ export class ChessScene {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    const backFillLight = new THREE.DirectionalLight('#6b98f2', 0.9);
-    backFillLight.position.set(-5.5, 6.5, -8.5);
-    this.scene.add(backFillLight);
+    this.backFillLight = new THREE.DirectionalLight('#6b98f2', 0.9);
+    this.backFillLight.position.set(-5.5, 6.5, -8.5);
+    this.scene.add(this.backFillLight);
 
     this.rimLight = new THREE.SpotLight(initialTheme.keyLightColor, 10, 28, Math.PI * 0.42, 0.85, 1.3);
     this.rimLight.position.set(-7.5, 9.6, -7.8);
@@ -333,6 +338,9 @@ export class ChessScene {
     const initialMode = initialTheme.shaderMode === 'kiln' ? 1.0 : 0.0;
     this.targetShaderMode = initialMode;
     this.currentShaderMode = initialMode;
+    const initialClean = initialTheme.shaderMode === 'clean' ? 1.0 : 0.0;
+    this.targetClean = initialClean;
+    this.currentClean = initialClean;
     this.tableMaterial = new THREE.ShaderMaterial({
       vertexShader: TABLE_CAUSTICS_VERTEX,
       fragmentShader: TABLE_CAUSTICS_FRAGMENT,
@@ -352,6 +360,7 @@ export class ChessScene {
         uCheckWorldPos: { value: new THREE.Vector3(0, 0, 0) },
         uCheckIntensity: { value: 0 },
         uRainBoost: { value: 1 },
+        uClean: { value: initialClean },
       },
     });
     const tablePlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), this.tableMaterial);
@@ -433,6 +442,7 @@ export class ChessScene {
         uGrainStrength: { value: initialShader.grainStrength },
         uRoughness: { value: initialTheme.glazeRoughness },
         uShowLegal: { value: 1 },
+        uClean: { value: initialTheme.shaderMode === 'clean' ? 1 : 0 },
       },
     });
     this.tiles = new THREE.InstancedMesh(tileGeo, this.tileMaterial, 64);
@@ -486,6 +496,7 @@ export class ChessScene {
       uCrackleMap: { value: bakeCrackleTexture(this.renderer) },
       uKeyDir: { value: this.keyLight.position.clone().sub(this.keyLight.target.position).normalize() },
       uFormStrength: { value: 1 },
+      uInkEdge: { value: initialTheme.shaderMode === 'clean' ? 1 : 0.45 },
     };
     this.whitePieceMat = createCeramicPieceMaterial(initialTheme.whitePiece, initialTheme.glazeRoughness, true, this.pieceUniforms);
     this.blackPieceMat = createCeramicPieceMaterial(
@@ -604,6 +615,7 @@ export class ChessScene {
         uDensity: { value: shader.emberDensity },
         uAccentColor: { value: new THREE.Color(theme.accentColor) },
         uKeyLightColor: { value: new THREE.Color(theme.keyLightColor) },
+        uClean: { value: theme.shaderMode === 'clean' ? 1 : 0 },
       },
     });
     const points = new THREE.Points(geo, mat);
@@ -836,6 +848,8 @@ export class ChessScene {
     for (const x of [-5, 5]) for (const z of [-5, 5]) pts.push(new THREE.Vector3(x, 0.1, z));
     // Tops of back-rank pieces, which stick out past the board edge from a low camera.
     for (const x of [-3.5, 3.5]) for (const z of [-3.5, 3.5]) pts.push(new THREE.Vector3(x, 1.5, z));
+    // The king's cross on its home square.
+    for (const z of [-3.5, 3.5]) pts.push(new THREE.Vector3(0.5, 1.7, z));
     return pts;
   })();
 
@@ -891,14 +905,15 @@ export class ChessScene {
     this.controls.enableRotate = !this.locked && !flat;
     this.controls.enableZoom = !this.locked;
     this.controls.enabled = !this.locked && !this.dragState;
-    this.controls.autoRotate = this.attract && !this.locked && !flat;
+    // The home screen's showcase orbit runs even under a preset lock; a saved free view stays put.
+    this.controls.autoRotate = this.attract && !this.customPose && !flat;
   }
 
   /** Picking a preset replaces any locked free view; the lock (if on) then holds the preset. */
   setCameraPreset(preset: CameraViewPreset): void {
     if (preset === 'black') {
       this.orientation = 'b';
-      preset = 'studio';
+      preset = 'player';
     }
     this.preset = preset;
     this.customPose = null;
@@ -952,14 +967,15 @@ export class ChessScene {
   }
 
   /**
-   * Locks the camera where the user left it (or on `pose`, a saved view): no orbit or zoom until
-   * unlocked. Flipping the board mirrors the locked view. Returns the view that was locked.
+   * Locks the camera: no orbit or zoom until unlocked. `pose` is a saved free view, `null` holds
+   * the chosen preset (refitted to the layout), and leaving it out locks where the user is now.
+   * Flipping the board mirrors the locked view. Returns the free view that was locked, if any.
    */
   setCameraLocked(locked: boolean, pose?: CameraPose | null): CameraPose | null {
-    if (locked === this.locked && (!locked || !pose || pose === this.customPose)) return this.customPose;
+    if (locked === this.locked && (!locked || (pose ?? null) === this.customPose)) return this.customPose;
     this.locked = locked;
     if (locked) {
-      this.customPose = pose ?? this.captureCameraPose();
+      this.customPose = pose === undefined ? this.captureCameraPose() : pose;
       this.goToPose();
     } else {
       // Unlocking leaves the camera where it is; the next preset or layout change moves it.
@@ -1016,6 +1032,16 @@ export class ChessScene {
 
   applyTheme(theme: ThemeEntry): void {
     this.targetShaderMode = theme.shaderMode === 'kiln' ? 1.0 : 0.0;
+    const clean = theme.shaderMode === 'clean';
+    this.targetClean = clean ? 1.0 : 0.0;
+    // Clean: neutral, even light from every side, so no square or piece sits in a dark patch.
+    this.ambientLight.color.set(clean ? '#eef0f4' : '#b7c9e6');
+    this.ambientLight.intensity = clean ? 1.05 : 0.8;
+    this.backFillLight.color.set(clean ? '#ffffff' : '#6b98f2');
+    this.backFillLight.intensity = clean ? 0.7 : 0.9;
+    this.rimLight.intensity = clean ? 5 : 10;
+    this.scene.environmentIntensity = clean ? 0.5 : 0.36;
+    this.pieceUniforms.uInkEdge.value = clean ? 1 : 0.45;
     const bg = new THREE.Color(theme.tableBase);
     this.scene.background = bg;
     if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.copy(bg);
@@ -1027,10 +1053,11 @@ export class ChessScene {
     this.rimLight.color.set(theme.keyLightColor);
     this.ambientLight.groundColor.set(theme.tableBase);
 
-    this.frameMaterial.color.set(theme.darkSquare).multiplyScalar(0.85);
+    this.frameMaterial.color.set(theme.darkSquare).multiplyScalar(clean ? 0.55 : 0.85);
     this.trayMaterial.color.set(theme.darkSquare).multiplyScalar(0.7);
-    this.trimMaterial.color.set(theme.accentColor).multiplyScalar(0.62);
-    this.trimMaterial.emissive.set(theme.accentColor);
+    // The clean board has a plain grey edge instead of a glowing accent trim.
+    this.trimMaterial.color.set(clean ? theme.lightSquare : theme.accentColor).multiplyScalar(clean ? 0.42 : 0.62);
+    this.trimMaterial.emissive.set(clean ? '#000000' : theme.accentColor);
 
     for (const [mat, color, rough] of [
       [this.whitePieceMat, theme.whitePiece, theme.glazeRoughness],
@@ -1496,6 +1523,11 @@ export class ChessScene {
     this.motesMaterial.uniforms.uShaderMode.value = this.currentShaderMode;
     this.tileMaterial.uniforms.uTime.value = elapsed;
     this.tileMaterial.uniforms.uShaderMode.value = this.currentShaderMode;
+    this.currentClean += (this.targetClean - this.currentClean) * Math.min(1, dt * 4.5);
+    if (Math.abs(this.targetClean - this.currentClean) < 0.0005) this.currentClean = this.targetClean;
+    t.uClean.value = this.currentClean;
+    this.tileMaterial.uniforms.uClean.value = this.currentClean;
+    this.motesMaterial.uniforms.uClean.value = this.currentClean;
 
     this.updateTiles(dt);
     const piecesActive = this.updatePieces(dt, elapsed);

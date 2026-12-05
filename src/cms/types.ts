@@ -6,7 +6,8 @@ export interface ThemeEntry {
   shortLabel: string;
   timeLabel: string;
   summary: string;
-  shaderMode: 'rain' | 'kiln';
+  /** rain / kiln: the atmospheric worlds; clean: flat squares, neutral table, even light. */
+  shaderMode: 'rain' | 'kiln' | 'clean';
   tableBase: string;
   lightSquare: string;
   darkSquare: string;

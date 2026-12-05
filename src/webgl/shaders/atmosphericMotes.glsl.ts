@@ -40,8 +40,10 @@ export const MOTES_FRAGMENT = /* glsl */ `
   uniform float uShaderMode;
   uniform vec3 uAccentColor;
   uniform vec3 uKeyLightColor;
+  uniform float uClean;
 
   void main() {
+    if (uClean > 0.999) discard;
     vec2 c = gl_PointCoord - 0.5;
     // Rain mode elongates vertically slightly; kiln mode is soft circular glow
     c.x *= mix(2.2, 1.0, uShaderMode);
@@ -50,6 +52,6 @@ export const MOTES_FRAGMENT = /* glsl */ `
 
     float soft = pow(1.0 - d * 2.0, 1.8);
     vec3 tint = mix(uKeyLightColor, uAccentColor, uShaderMode * 0.8);
-    gl_FragColor = vec4(tint, soft * clamp(vAlpha, 0.0, 0.85));
+    gl_FragColor = vec4(tint, soft * clamp(vAlpha, 0.0, 0.85) * (1.0 - uClean));
   }
 `;

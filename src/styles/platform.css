@@ -2516,12 +2516,13 @@ label.setting-row {
 
 .toast-stack {
   position: absolute;
-  right: calc(var(--dock-w) + var(--edge) + 12px);
-  bottom: var(--rail-h);
+  top: calc(var(--chrome-h) + 58px);
+  left: calc((358px + 100vw - var(--dock-w) - var(--edge)) / 2);
+  transform: translateX(-50%);
   z-index: 45;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: 6px;
   pointer-events: none;
 }
@@ -2531,7 +2532,7 @@ label.setting-row {
   align-items: center;
   gap: 10px;
   max-width: 380px;
-  padding: 9px 10px 9px 14px;
+  padding: 5px 6px 5px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--surface-border);
   background: var(--surface-elevated);
@@ -2539,6 +2540,13 @@ label.setting-row {
   font-size: 0.86rem;
   pointer-events: auto;
   animation: panel-in 240ms var(--ease-out);
+}
+
+.toast .toast-close {
+  width: 26px;
+  height: 26px;
+  margin-left: -2px;
+  flex: none;
 }
 
 .toast.is-error {
@@ -2567,19 +2575,20 @@ label.setting-row {
   z-index: 9;
 }
 
+/* Lore notes and toasts float over open sky above the board, never over a panel's controls. */
+.stage-root .lore-whisper {
+  right: auto;
+  bottom: auto;
+  top: calc(var(--chrome-h) + 58px);
+  left: calc((358px + 100vw - var(--dock-w) - var(--edge)) / 2);
+  transform: translateX(-50%);
+  text-align: center;
+  max-width: min(440px, calc(100vw - var(--dock-w) - var(--edge) - 382px));
+}
+
 /* The CMS drawer sits above docks. */
 .cms-drawer {
   z-index: 35;
-}
-
-/* Board-less ledger routes leave the camera cluster out; pages without a dock pull toasts to the edge. */
-html[data-route="settings"] .toast-stack,
-html[data-route="games"] .toast-stack,
-html[data-route="profile"] .toast-stack,
-html[data-route="leaderboard"] .toast-stack,
-html[data-route="tournaments"] .toast-stack,
-html[data-route="tournament"] .toast-stack {
-  right: var(--edge);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2777,6 +2786,43 @@ html[data-route="tournament"] .toast-stack {
     box-shadow: 0 0 0 8px #0c1222, 0 18px 0 8px #0c1222;
   }
 
+  /* Home: the online button sits mid-sheet; pinned, it covered "Play a bot" right below it. */
+  .lobby-dock .dock-body .btn-primary.btn-tall {
+    position: static;
+    box-shadow: none;
+  }
+
+  .tc-btn {
+    padding: 5px 4px 4px;
+  }
+
+  .tc-btn .mono {
+    font-size: 0.84rem;
+  }
+
+  /* Bots: one line each, so the list fits; only the chosen bot shows its blurb. */
+  .bot-list {
+    gap: 2px;
+  }
+
+  .bot-row {
+    min-height: 40px;
+    padding: 7px 10px;
+    align-items: center;
+  }
+
+  .bot-row:not(.is-active) .bot-blurb {
+    display: none;
+  }
+
+  /* Scrolling setup sheets fade at the bottom edge instead of slicing a row in half. */
+  .lobby-dock .dock-body,
+  .dock-body:has(.bot-list) {
+    padding-bottom: 26px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+  }
+
   /* Finger-sized targets. */
   .seg-btn {
     min-height: 34px;
@@ -2810,7 +2856,7 @@ html[data-route="tournament"] .toast-stack {
   .toast-stack {
     right: 8px;
     left: 8px;
-    bottom: auto;
+    transform: none;
     top: var(--chrome-h);
     align-items: stretch;
   }
@@ -2938,5 +2984,39 @@ html[data-route="tournament"] .toast-stack {
     justify-content: center;
     padding: 4px 2px;
     white-space: nowrap;
+  }
+}
+
+/* Mid-width windows: the top player card and the camera bar share one row; keep them apart. */
+@media (min-width: 921px) and (max-width: 1240px) {
+  .player-card {
+    width: 260px;
+  }
+
+  .stage-root .lore-whisper,
+  .toast-stack {
+    left: calc((288px + 100vw - var(--dock-w) - var(--edge)) / 2);
+  }
+}
+
+@media (min-width: 921px) and (max-width: 1060px) {
+  .camera-presets:not(.camera-tools) {
+    display: none;
+  }
+}
+
+/* Clean theme: neutral graphite panels to match its grey table, instead of the night-blue ones. */
+html[data-world="clean"] {
+  --surface-rail: rgba(30, 32, 36, 0.9);
+  --surface-elevated: #24272c;
+  --surface-drawer: rgba(28, 30, 34, 0.97);
+  --surface-border: rgba(225, 228, 233, 0.17);
+  --ink-primary: #e4e6ea;
+  --ink-secondary: #a9aeb7;
+}
+
+@media (max-width: 920px) {
+  html[data-world="clean"] .dock-body .btn-primary.btn-tall {
+    box-shadow: 0 0 0 8px #1c1e22, 0 18px 0 8px #1c1e22;
   }
 }

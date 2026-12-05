@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { toast } from '../app/store';
-import { settings, settingsSyncHook } from '../app/settings';
+import { migrateSettings, settings, settingsSyncHook } from '../app/settings';
 import type { TcCategory } from '../../shared/timeControl';
 
 export interface RatingRow {
@@ -56,7 +56,7 @@ export async function loadProfile(): Promise<void> {
   // Adopt server-side settings on first load of this device.
   const remote = (p as Profile | null)?.settings;
   if (remote && Object.keys(remote).length && !localStorage.getItem('kilnmate.settings.synced')) {
-    settings.value = { ...settings.value, ...(remote as object) };
+    settings.value = { ...settings.value, ...migrateSettings(remote as Partial<typeof settings.value>) };
     localStorage.setItem('kilnmate.settings.synced', '1');
   }
 }

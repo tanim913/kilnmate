@@ -96,20 +96,27 @@ export async function chooseBotMove(
     return res.bestmove;
   }
 
+  // Below 1300 a beginner's play: some moves are plain oversights (any legal move), the rest
+  // come from a shallow search over many candidates with a wide, rating-scaled softmax.
+  const oversight = Math.min(0.4, Math.max(0, (1150 - bot.rating) / 1900));
+  if (Math.random() < oversight) {
+    const m = legal[Math.floor(Math.random() * legal.length)];
+    return `${m.from}${m.to}${m.promotion ?? ''}`;
+  }
   await engine.setOption('UCI_LimitStrength', false);
-  // Skill Level 0–7 + shallow depth + softmax over the top lines.
-  const skill = Math.round(Math.max(0, (bot.rating - 300) / 150));
+  const skill = Math.round(Math.max(0, (bot.rating - 500) / 150));
   await engine.setOption('Skill Level', Math.min(20, skill));
-  const depth = bot.rating < 600 ? 2 : bot.rating < 900 ? 4 : 6;
-  const res = await engine.search(fen, { depth, multipv: Math.min(6, legal.length) });
+  const depth = bot.rating < 600 ? 1 : bot.rating < 900 ? 2 : bot.rating < 1200 ? 4 : 6;
+  const width = bot.rating < 600 ? 10 : bot.rating < 900 ? 8 : 6;
+  const res = await engine.search(fen, { depth, multipv: Math.min(width, legal.length) });
   const lines = res.lines.filter((l) => l.pv.length);
   if (!lines.length) return res.bestmove;
   return softmaxPick(lines, color, bot.rating);
 }
 
 function softmaxPick(lines: EngineLine[], color: 'w' | 'b', rating: number): string {
-  // Temperature in centipawns: weaker bots treat a 200cp gap as near-equal.
-  const temp = Math.max(25, 260 - rating * 0.22);
+  // Temperature in centipawns: a 400 bot treats a 300cp gap (a minor piece) as close to equal.
+  const temp = Math.max(25, 520 - rating * 0.4);
   const scores = lines.map((l) => {
     const white = toWhiteCp(l, color);
     const own = color === 'w' ? white : -white;

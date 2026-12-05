@@ -165,12 +165,15 @@ A nocturnal cobalt-obsidian palette anchored by restrained warm amber signals, p
 - **Light & Dark Slate Tiles** (`light-slate-tile`, `dark-slate-tile`): Brushed wet-slate checkerboard surfaces shaded procedurally with mitered bevel seams in `BOARD_TILE_FRAGMENT`.
 - **Porcelain Ivory & Basalt Charcoal** (`porcelain-ivory`, `basalt-charcoal`): Default Blue-Hour piece finishes enhanced with dark or light Voronoi glaze veining and Fresnel rim highlights. Porcelain is a cool, slightly greyed ivory rather than paper white, so the key light can still model it.
 
+### Clean Studio
+- **Clean Studio** (`clean-studio`, `shaderMode: clean`): the plain board for players who want readability over atmosphere: off-white `#ebe9e4` and charcoal `#4b4f57` squares, porcelain `#f2f1ed` and near-black `#17191d` pieces, a neutral `#2a2d32` table with a soft pool of light, neutral graphite panels (`html[data-world="clean"]`), no grain, rain, embers or crackle, and even white light. White pieces get a dark silhouette contour (`uInkEdge`) so they keep their outline on pale squares.
+
 ### Named Rules
 - **Porcelain Glaze** (`porcelain-glaze`, `--porcelain`): The fill of the one primary action per panel (Play, Start game, Next puzzle). It is the white pieces' glaze carried into the interface, so the strongest button belongs to the same material as the board instead of competing with it.
 
 **The Perimeter Amber Rule.** Warm amber (`--accent`) is reserved strictly for live state: the side to move, selection and legal-move telemetry, the current nav section's underline, the chosen tile or bot, and focus rings. It is never a button fill. Calls to action are porcelain, passive chrome and board surfaces stay cool obsidian or charred cedar, and so every amber signal reads as "this is happening now".
 
-**The Dual-World Material Rule.** Switching CMS themes (`Blue Hour`, `Dawn`, `Storm`, `Clear`, `Kiln`) updates `--bg-ground` and `--accent` on `:root` simultaneously with 3D lighting, fog, and GLSL shader uniforms, keeping 2D controls and 3D materials locked to one atmosphere.
+**The Dual-World Material Rule.** Switching CMS themes (`Blue Hour`, `Dawn`, `Storm`, `Clear`, `Kiln`, `Clean`) updates `--bg-ground` and `--accent` on `:root` simultaneously with 3D lighting, fog, and GLSL shader uniforms, keeping 2D controls and 3D materials locked to one atmosphere.
 
 ## Typography
 
@@ -199,7 +202,7 @@ The viewport is a locked, non-scrolling `100vw × 100vh` stage. The Three.js can
 - **Bottom Rail (`--rail-h: 76px`):** atmosphere chips, a flexible centre strip that each route fills (opening name, lesson hint, featured game caption), the settings icon and the `CMS Studio` trigger.
 - **Right Dock (`--dock-w: 368px`, inset `--edge: 16px`):** the working surface for Home (lobby: time-control grid, rated/casual, play online, bots, challenge link, train and compete lists) and every board screen (game, analysis, review, puzzles, lessons). `.dock-body` scrolls; `.dock-foot` pins the primary action (`.is-cta`) or the live counts so they can never scroll away.
 - **Player Cards:** `.player-card.is-top` / `.is-bottom` pinned to the left edge at the chrome and rail lines: avatar, name, rating, captured material, and the clock (`.clock.is-running`, `.is-low` under 20 s). The card to move gains an `--accent-line` border.
-- **Camera Cluster:** sits just left of the dock under the chrome: view presets (`Studio / Top / Flat / Low`), flip, and the view lock.
+- **Camera Cluster:** sits just left of the dock under the chrome: view presets (`Player / Studio / Top / Low / Flat`), flip, and the view lock. The default is **Player** (straight behind your side, high enough that no piece hides another), locked; the lock can be released from the cluster or Settings.
 - **Eval Bar (`18px`):** left edge between the player cards on analysis and review.
 - **Ledger Panel (`--ledger-w: min(820px, 60vw)`):** left-anchored reading surface for non-board screens (lessons index, leaderboard, profile, archive, tournaments, watch list, settings). The stage keeps rendering on the right in attract mode, non-interactive.
 - **Result Modal:** the only centred surface besides pawn promotion: headline, both players, score, rating deltas, and actions (review, rematch or back to tournament, new game).
