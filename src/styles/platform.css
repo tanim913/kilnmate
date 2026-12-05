@@ -2571,21 +2571,6 @@ label.setting-row {
   pointer-events: none;
 }
 
-.lore-whisper {
-  z-index: 9;
-}
-
-/* Lore notes and toasts float over open sky above the board, never over a panel's controls. */
-.stage-root .lore-whisper {
-  right: auto;
-  bottom: auto;
-  top: calc(var(--chrome-h) + 58px);
-  left: calc((358px + 100vw - var(--dock-w) - var(--edge)) / 2);
-  transform: translateX(-50%);
-  text-align: center;
-  max-width: min(440px, calc(100vw - var(--dock-w) - var(--edge) - 382px));
-}
-
 /* The CMS drawer sits above docks. */
 .cms-drawer {
   z-index: 35;
@@ -2993,14 +2978,91 @@ label.setting-row {
     width: 260px;
   }
 
-  .stage-root .lore-whisper,
-  .toast-stack {
-    left: calc((288px + 100vw - var(--dock-w) - var(--edge)) / 2);
-  }
 }
 
 @media (min-width: 921px) and (max-width: 1060px) {
   .camera-presets:not(.camera-tools) {
+    display: none;
+  }
+}
+
+/* Messages and piece notes: one line in the bottom rail's centre on desktop. */
+.rail-toast,
+.rail-lore {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  animation: rail-msg-in 200ms var(--ease-out);
+}
+
+@keyframes rail-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.rail-toast,
+.rail-lore {
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 0.84rem;
+}
+
+.rail-toast-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+}
+
+.rail-toast.is-success .rail-toast-dot {
+  background: var(--win);
+}
+
+.rail-toast.is-error .rail-toast-dot {
+  background: var(--danger);
+}
+
+.rail-toast-text,
+.rail-lore-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-toast .btn-small {
+  flex: none;
+}
+
+.rail-toast-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.rail-lore-name {
+  flex: none;
+  color: var(--ink-primary);
+}
+
+.rail-lore-text {
+  color: var(--ink-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-toast,
+  .rail-lore {
+    animation: none;
+  }
+}
+
+/* Desktop shows messages in the rail; the floating stack is for phones. */
+@media (min-width: 921px) {
+  .toast-stack {
     display: none;
   }
 }

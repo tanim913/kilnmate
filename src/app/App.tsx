@@ -1,8 +1,8 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Check, LogIn, LogOut, Palette, Settings as SettingsIcon, User, ListOrdered } from 'lucide';
+import { Check, LogIn, LogOut, Palette, Settings as SettingsIcon, User, ListOrdered, X } from 'lucide';
 import { route, navigate, href } from './router';
-import { bundle, cmsOpen, effectiveTheme, themeOverride, stageBackground, railContent, loreWhisper } from './store';
+import { bundle, cmsOpen, effectiveTheme, themeOverride, stageBackground, railContent, loreWhisper, toasts } from './store';
 import { effect } from '@preact/signals';
 import { settings, updateSettings } from './settings';
 import { Icon } from '../ui/Icon';
@@ -200,7 +200,9 @@ function ThemeRail(): JSX.Element {
         ))}
       </div>
       <div class="rail-divider" aria-hidden="true" />
-      <div class="rail-section rail-notation">{railContent.value}</div>
+      <div class="rail-section rail-notation">
+        <RailMessage />
+      </div>
       <div class="rail-divider" aria-hidden="true" />
       <div class="rail-section rail-cms">
         <a class="util-btn icon-btn" href={href('/settings')} aria-label="Settings" title="Settings">
@@ -214,15 +216,42 @@ function ThemeRail(): JSX.Element {
   );
 }
 
-function LoreWhisper(): JSX.Element | null {
+/**
+ * Desktop status line: the latest message, else a piece note, else whatever the view put there
+ * (opening name, hints). Messages live here so nothing floats over the board or a panel's buttons;
+ * phones (no rail) keep the floating toast stack.
+ */
+function RailMessage(): JSX.Element {
+  const list = toasts.value;
+  const t = list[list.length - 1];
+  if (t) {
+    return (
+      <span class={`rail-toast is-${t.kind}`} role="status">
+        <span class="rail-toast-dot" aria-hidden="true" />
+        <span class="rail-toast-text" title={t.text}>
+          {t.text}
+        </span>
+        {t.action && (
+          <button type="button" class="btn btn-small" onClick={t.action.run}>
+            {t.action.label}
+          </button>
+        )}
+        <button type="button" class="util-btn icon-btn rail-toast-close" aria-label="Dismiss" onClick={() => (toasts.value = toasts.value.filter((x) => x.id !== t.id))}>
+          <Icon node={X} size={13} />
+        </button>
+      </span>
+    );
+  }
   const l = loreWhisper.value;
-  if (!l) return null;
-  return (
-    <aside class="lore-whisper" aria-live="polite">
-      <span class="lore-piece-name">{l.title}</span>
-      <span class="lore-piece-text">{l.text}</span>
-    </aside>
-  );
+  if (l) {
+    return (
+      <span class="rail-lore" title={`${l.title}: ${l.text}`}>
+        <span class="rail-lore-name">{l.title}</span>
+        <span class="rail-lore-text">{l.text}</span>
+      </span>
+    );
+  }
+  return <>{railContent.value}</>;
 }
 
 /** Lottie beacon (thinking / check tempo) and capture burst, driven by game state. */
@@ -315,7 +344,6 @@ export function App(): JSX.Element {
   return (
     <>
       <TopChrome />
-      <LoreWhisper />
       <CurrentView />
       <ThemeRail />
       {cmsOpen.value && <CmsStudio />}
