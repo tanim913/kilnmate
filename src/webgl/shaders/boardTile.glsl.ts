@@ -99,6 +99,16 @@ export const BOARD_TILE_FRAGMENT = /* glsl */ `
     float sheen = 1.0 - uClean * 0.85;
     color += uKeyLightColor * spec * mix(0.24, 0.14, uShaderMode) * sheen;
     color += mix(uKeyLightColor, uAccentColor, uShaderMode * 0.4) * fres * 0.09 * sheen;
+    // Clean: satin lacquer over a fine, even surface (like a good printed or inlaid board),
+    // a broad soft highlight from the overhead softbox, and gentle falloff across the board.
+    if (uClean > 0.001) {
+      float micro = tileNoise(vWorldPos.xz * 64.0) * 0.55 + tileNoise(vWorldPos.xz * 21.0) * 0.45;
+      vec3 satinColor = baseColor * (0.982 + micro * 0.034);
+      float softbox = pow(max(dot(vNormalW, halfDir), 0.0), 10.0);
+      satinColor += vec3(1.0) * (softbox * 0.045 + fres * 0.05);
+      satinColor *= 1.0 - 0.07 * smoothstep(1.5, 7.5, length(vWorldPos.xz - vec2(1.4, 1.2)));
+      color = mix(color, satinColor, uClean);
+    }
 
     // Mitered bevel seam
     float bevel = smoothstep(0.455, 0.495, edgeDist);

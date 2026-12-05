@@ -149,9 +149,17 @@ export const TABLE_CAUSTICS_FRAGMENT = /* glsl */ `
 
     // Clean: a soft pool of light under the board and a contact shadow at its edge, nothing else.
     if (uClean > 0.001) {
+      // A matte linen-like tabletop: crossing fibres and a faint mottle, fading out with distance.
       float pool = exp(-radialDist * radialDist * 0.005);
-      vec3 cleanColor = uTableBase * (0.82 + 0.3 * pool);
-      cleanColor *= 1.0 - 0.4 * exp(-outsideBoard * 2.2) * step(0.0001, outsideBoard);
+      float weave = noise2(p * vec2(34.0, 2.2)) * 0.5 + noise2(p * vec2(2.2, 34.0)) * 0.5;
+      float mottle = noise2(p * 0.55) * 0.6 + noise2(p * 1.7) * 0.4;
+      float texFade = aaFade * smoothstep(14.0, 4.0, radialDist);
+      vec3 cleanColor = uTableBase * (0.8 + 0.34 * pool) * (0.95 + 0.07 * mottle + 0.09 * (weave - 0.5) * texFade);
+      // Tight contact shadow at the board's foot, plus a soft one cast away from the key light.
+      cleanColor *= 1.0 - 0.38 * exp(-outsideBoard * 2.4) * step(0.0001, outsideBoard);
+      vec2 castP = p + vec2(0.55, 0.45);
+      float castOut = length(max(abs(castP) - vec2(boardHalf), 0.0));
+      cleanColor *= 1.0 - 0.3 * exp(-castOut * 0.9);
       finalColor = mix(finalColor, cleanColor, uClean);
     }
 

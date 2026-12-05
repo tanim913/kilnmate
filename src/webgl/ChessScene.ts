@@ -145,6 +145,7 @@ export class ChessScene {
   private readonly motesMaterial: THREE.ShaderMaterial;
   private readonly motesGeo: THREE.BufferGeometry;
   private readonly frameMaterial: THREE.MeshStandardMaterial;
+  private shadowCatcherMat!: THREE.ShadowMaterial;
   private readonly trimMaterial: THREE.MeshStandardMaterial;
   private readonly trayMaterial: THREE.MeshStandardMaterial;
   private readonly leftTray: THREE.Mesh;
@@ -462,7 +463,8 @@ export class ChessScene {
     this.tiles.computeBoundingSphere();
     this.scene.add(this.tiles);
 
-    const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 8.0), new THREE.ShadowMaterial({ opacity: 0.42 }));
+    this.shadowCatcherMat = new THREE.ShadowMaterial({ opacity: 0.42 });
+    const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 8.0), this.shadowCatcherMat);
     shadowCatcher.rotation.x = -Math.PI * 0.5;
     shadowCatcher.position.y = BOARD_TOP_Y + 0.002;
     shadowCatcher.receiveShadow = true;
@@ -1042,6 +1044,15 @@ export class ChessScene {
     this.rimLight.intensity = clean ? 5 : 10;
     this.scene.environmentIntensity = clean ? 0.5 : 0.36;
     this.pieceUniforms.uInkEdge.value = clean ? 1 : 0.45;
+    // Clean reads as a real set under a softbox: soft-edged, lighter shadows; a satin
+    // lacquered frame instead of metallic slate.
+    this.keyLight.shadow.radius = clean ? 4 : 1;
+    this.shadowCatcherMat.opacity = clean ? 0.34 : 0.42;
+    this.shadowFrames = Math.max(this.shadowFrames, 3);
+    this.frameMaterial.roughness = clean ? 0.34 : 0.24;
+    this.frameMaterial.metalness = clean ? 0.04 : 0.35;
+    this.trimMaterial.roughness = clean ? 0.3 : 0.62;
+    this.trimMaterial.metalness = clean ? 0.1 : 0.34;
     const bg = new THREE.Color(theme.tableBase);
     this.scene.background = bg;
     if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.color.copy(bg);
@@ -1053,7 +1064,8 @@ export class ChessScene {
     this.rimLight.color.set(theme.keyLightColor);
     this.ambientLight.groundColor.set(theme.tableBase);
 
-    this.frameMaterial.color.set(theme.darkSquare).multiplyScalar(clean ? 0.55 : 0.85);
+    // Clean: a charcoal lacquered frame, darker than the dark squares so the board has an edge.
+    this.frameMaterial.color.set(clean ? '#1b1d21' : theme.darkSquare).multiplyScalar(clean ? 1 : 0.85);
     this.trayMaterial.color.set(theme.darkSquare).multiplyScalar(0.7);
     // The clean board has a plain grey edge instead of a glowing accent trim.
     this.trimMaterial.color.set(clean ? theme.lightSquare : theme.accentColor).multiplyScalar(clean ? 0.42 : 0.62);
@@ -1067,6 +1079,15 @@ export class ChessScene {
     ] as const) {
       mat.color.set(color);
       mat.roughness = rough;
+    }
+    // Clean: satin white glaze, glossy ebonised black that picks up the room's reflections.
+    for (const mat of [this.whitePieceMat, this.dyingWhiteMat]) {
+      mat.envMapIntensity = clean ? 0.55 : 0.42;
+      if (clean) mat.roughness = 0.32;
+    }
+    for (const mat of [this.blackPieceMat, this.dyingBlackMat]) {
+      mat.envMapIntensity = clean ? 1.1 : 0.7;
+      if (clean) mat.roughness = 0.18;
     }
     this.dissolve.uEmberColor.value.set(theme.accentColor);
     this.pieceUniforms.uRimColor.value.set(theme.keyLightColor);
