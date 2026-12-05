@@ -4,10 +4,17 @@ import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const MIG = fileURLToPath(new URL('../supabase/migrations/', import.meta.url));
-export async function setup() {
+// supabaseGrants: give anon/authenticated the same default privileges a Supabase project does, so
+// the migrations' revokes and the RLS policies are tested against realistic grants.
+export async function setup({ supabaseGrants = false } = {}) {
   const db = new PGlite();
   await db.exec(`
-    create role anon; create role authenticated; create role service_role;
+    create role anon; create role authenticated; create role service_role; create role authenticator;
+    ${supabaseGrants ? `
+    grant usage on schema public to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;` : ''}
     create schema auth;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}'::jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;

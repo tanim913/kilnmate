@@ -116,10 +116,10 @@ export class CmsStudioDrawer {
         <div class="cms-item-row">
           <span class="cms-item-title">${this.escape(theme.name)}</span>
           <span class="cms-swatches">
-            <span class="cms-swatch" style="background:${theme.tableBase}"></span>
-            <span class="cms-swatch" style="background:${theme.lightSquare}"></span>
-            <span class="cms-swatch" style="background:${theme.whitePiece}"></span>
-            <span class="cms-swatch" style="background:${theme.accentColor}"></span>
+            <span class="cms-swatch" style="background:${this.color(theme.tableBase)}"></span>
+            <span class="cms-swatch" style="background:${this.color(theme.lightSquare)}"></span>
+            <span class="cms-swatch" style="background:${this.color(theme.whitePiece)}"></span>
+            <span class="cms-swatch" style="background:${this.color(theme.accentColor)}"></span>
           </span>
         </div>
         <span class="cms-item-desc">${this.escape(theme.summary)}</span>
@@ -468,11 +468,17 @@ export class CmsStudioDrawer {
     return row;
   }
 
+  /** Swatch colours come from CMS data: only plain hex colours reach the style attribute. */
+  private color(value: string): string {
+    return /^#[0-9a-fA-F]{3,8}$/.test(value) ? value : 'transparent';
+  }
+
   private escape(value: string): string {
-    return value
+    return String(value ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 }

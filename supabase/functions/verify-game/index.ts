@@ -10,14 +10,24 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Chess } from 'npm:chess.js@1.4.0';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// Browsers may call this only from the live site, its preview deploys and local development.
+const ALLOWED_ORIGIN = /^(https:\/\/([a-z0-9-]+\.)?kilnmate\.pages\.dev|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+function corsFor(req: Request): Record<string, string> {
+  const origin = req.headers.get('Origin') ?? '';
+  return {
+    'Access-Control-Allow-Origin': ALLOWED_ORIGIN.test(origin) ? origin : 'https://kilnmate.pages.dev',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+function json(body: unknown, status: number, cors: Record<string, string>): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' },
+  });
 }
 
 type Verdict = { winner: 'w' | 'b' | null; reason: string; ply: number } | null;
@@ -56,44 +66,50 @@ function ruleEnding(chess: Chess, ply: number): Verdict {
   return null;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+Deno.serve(async (req: Request) => {
+  const cors = corsFor(req);
+  const send = (b: unknown, status = 200) => json(b, status, cors);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return send({ error: 'method not allowed' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const authHeader = req.headers.get('Authorization') ?? '';
   const token = authHeader.replace(/^Bearer\s+/i, '');
-  if (!token) return json({ error: 'not signed in' }, 401);
+  if (!token) return send({ error: 'not signed in' }, 401);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   const { data: userData, error: userErr } = await admin.auth.getUser(token);
-  if (userErr || !userData.user) return json({ error: 'not signed in' }, 401);
+  if (userErr || !userData.user) return send({ error: 'not signed in' }, 401);
 
+  if (Number(req.headers.get('Content-Length') ?? 0) > 1024) return send({ error: 'bad request' }, 413);
   let gameId: string;
   try {
     gameId = String((await req.json()).game_id ?? '');
   } catch {
-    return json({ error: 'bad request' }, 400);
+    return send({ error: 'bad request' }, 400);
   }
-  if (!/^[0-9a-f-]{36}$/i.test(gameId)) return json({ error: 'bad game id' }, 400);
+  if (!/^[0-9a-f-]{36}$/i.test(gameId)) return send({ error: 'bad game id' }, 400);
 
   const { data: g, error } = await admin
     .from('games')
     .select('id, status, white_id, black_id, start_fen, moves')
     .eq('id', gameId)
     .maybeSingle();
-  if (error) return json({ error: error.message }, 500);
-  if (!g) return json({ error: 'game not found' }, 404);
+  if (error) {
+    console.error('verify-game: load failed', error.message);
+    return send({ error: 'server error' }, 500);
+  }
+  if (!g) return send({ error: 'game not found' }, 404);
   const uid = userData.user.id;
-  if (uid !== g.white_id && uid !== g.black_id) return json({ error: 'not a player in this game' }, 403);
-  if (g.status !== 'active') return json({ status: g.status, settled: false });
+  if (uid !== g.white_id && uid !== g.black_id) return send({ error: 'not a player in this game' }, 403);
+  if (g.status !== 'active') return send({ status: g.status, settled: false });
 
   const { verdict, fen } = replay(g.start_fen, g.moves ?? []);
   if (!verdict) {
     // Keep the stored position honest even when nothing ends: clients write the fen.
     await admin.from('games').update({ fen }).eq('id', g.id).eq('status', 'active');
-    return json({ status: 'active', settled: false });
+    return send({ status: 'active', settled: false });
   }
 
   const { error: settleErr } = await admin.rpc('settle_game', {
@@ -101,6 +117,9 @@ Deno.serve(async (req) => {
     p_winner: verdict.winner,
     p_reason: verdict.reason,
   });
-  if (settleErr) return json({ error: settleErr.message }, 500);
-  return json({ status: 'ended', settled: true, winner: verdict.winner, reason: verdict.reason, ply: verdict.ply });
+  if (settleErr) {
+    console.error('verify-game: settle failed', settleErr.message);
+    return send({ error: 'server error' }, 500);
+  }
+  return send({ status: 'ended', settled: true, winner: verdict.winner, reason: verdict.reason, ply: verdict.ply });
 });

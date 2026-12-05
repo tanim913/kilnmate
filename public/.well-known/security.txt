@@ -1,0 +1,4 @@
+Contact: https://github.com/tanim913/kilnmate/security/policy
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://kilnmate.pages.dev/.well-known/security.txt
