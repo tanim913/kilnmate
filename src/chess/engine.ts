@@ -17,6 +17,7 @@ export type EndReason =
   | 'agreement'
   | 'abandon'
   | 'abort'
+  | 'forfeit'
   | 'illegal';
 
 export interface GameResult {
@@ -37,6 +38,7 @@ export const END_REASON_LABEL: Record<EndReason, string> = {
   agreement: 'by agreement',
   abandon: 'by abandonment',
   abort: 'game aborted',
+  forfeit: 'by forfeit',
   illegal: 'by illegal move',
 };
 

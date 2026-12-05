@@ -316,7 +316,7 @@ function CurrentView(): JSX.Element {
       return <WatchView gameId={second} />;
     case 'tournaments':
     case 'tournament':
-      return <TournamentsView id={first === 'tournament' ? second : undefined} />;
+      return <TournamentsView id={first === 'tournament' ? second : undefined} mode={first === 'tournaments' && second === 'new' ? 'new' : first === 'tournament' && route.value.parts[2] === 'edit' ? 'edit' : undefined} />;
     default:
       return <NotFound />;
   }

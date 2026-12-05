@@ -122,6 +122,34 @@ export function OnlineGameView({ id }: { id?: string }): JSX.Element {
     if (game.result.value) setShowResult(true);
   }, [game.result.value]);
 
+  // Tournament games: when a game you played ends here, head back to the tournament
+  // (standings, next pairing) unless you choose to stay.
+  const tid = online.value?.row.tournament_id ?? null;
+  const playing = Boolean(online.value?.me);
+  const rowActive = online.value?.row.status === 'active';
+  const wasActive = useRef(false);
+  if (rowActive) wasActive.current = true;
+  const endedHere = playing && wasActive.current && !rowActive && Boolean(game.result.value);
+  const [returnIn, setReturnIn] = useState<number | null>(null);
+  useEffect(() => {
+    if (!tid || !endedHere) {
+      setReturnIn(null);
+      return;
+    }
+    setReturnIn(8);
+    const t = window.setInterval(() => setReturnIn((n) => (n === null ? null : Math.max(0, n - 1))), 1000);
+    return () => window.clearInterval(t);
+  }, [tid, endedHere]);
+  useEffect(() => {
+    if (returnIn === 0 && tid) navigate(`/tournament/${tid}`);
+  }, [returnIn, tid]);
+  useEffect(() => {
+    if (!showResult) setReturnIn(null);
+  }, [showResult]);
+  useEffect(() => {
+    wasActive.current = false;
+  }, [id]);
+
   const snap = game.snapshot.value;
   useEffect(() => {
     void loadOpenings().then(() => {
@@ -196,10 +224,25 @@ export function OnlineGameView({ id }: { id?: string }): JSX.Element {
         <div class="dock-foot">
           <NavButtons />
           <div class="action-bar">
-            {me && active && ply < 2 && (
+            {me && active && ply < 2 && !s!.row.tournament_id && (
               <button type="button" class="btn btn-small" onClick={() => void onlineActions.abort()}>
                 <Icon node={X} size={14} /> Abort
               </button>
+            )}
+            {me && active && ply < 2 && s!.row.tournament_id && (
+              <button type="button" class="util-btn icon-btn" title="Resign (counts as a loss in this tournament)" aria-label="Resign" onClick={() => setConfirmResign(true)}>
+                <Icon node={Flag} />
+              </button>
+            )}
+            {me && active && ply < 2 && s!.row.tournament_id && confirmResign && (
+              <span class="confirm-inline">
+                <button type="button" class="btn btn-small btn-danger" onClick={() => void onlineActions.resign().then(() => setConfirmResign(false))}>
+                  Resign
+                </button>
+                <button type="button" class="btn btn-small" onClick={() => setConfirmResign(false)}>
+                  Keep playing
+                </button>
+              </span>
             )}
             {me && active && ply >= 2 && (
               <>
@@ -254,12 +297,13 @@ export function OnlineGameView({ id }: { id?: string }): JSX.Element {
         <ResultModal
           onClose={() => setShowResult(false)}
           deltas={deltas}
-          note={s.row.rated ? undefined : 'Casual game: ratings unchanged.'}
+          note={returnIn !== null ? `Back to the tournament in ${returnIn} s.` : s.row.rated ? undefined : 'Casual game: ratings unchanged.'}
           actions={
             s.row.tournament_id
               ? [
                   { label: 'Back to tournament', primary: true, run: () => navigate(`/tournament/${s.row.tournament_id}`) },
                   { label: 'Game review', run: () => navigate(`/review/online/${s.gameId}`) },
+                  ...(returnIn !== null ? [{ label: 'Stay here', run: () => setReturnIn(null) }] : []),
                 ]
               : [
                   { label: 'Game review', primary: true, run: () => navigate(`/review/online/${s.gameId}`) },

@@ -261,6 +261,15 @@ Every interactive component shares a hairline `1px` border grammar, `140ms–150
 - **Border:** `1px solid var(--surface-border)` (`1px solid var(--accent)` on `.is-active` CMS items and `.promotion-panel`).
 - **Internal Padding:** `10px 12px` inside CMS cards; `16px 18px 20px` inside the CMS drawer body.
 
+### Tournaments
+- **Host form (`.t-form`):** three `.format-card` radios (Arena, Swiss, Round robin), each with a one-line rule and who it suits. The selected card gets a `--ink-primary` border, not amber. Below them, in order: the clock grid (`.tc-grid`), `.seg` choices for length, start and visibility, `.switch` toggles, and a closed `<details>` holding description and entry limits. A sticky `.t-submit` bar repeats the whole event in one line, including the estimated length.
+- **Event page:**
+  - `.t-status` is a recessed well holding the countdown, the arena clock or the round pips. It gets an amber border and label only while the event is live (Perimeter Amber).
+  - `.t-announcement` shows the host's pinned note with an amber left rule.
+  - `.host-tools` is the host's dashed-border panel.
+  - `.pairing-row` lists the current round, with live games in amber.
+- **Result chips (`.result-chip`):** `20px` squares in `--win` / `--loss` / `--draw` reading `1` / `0` / `½`, with a darker bottom inset when the player had Black. Each chip links to the game.
+
 ### Inputs / Fields
 - **Text & Textarea (`.cms-input`, `.cms-textarea`):** `rgba(0, 0, 0, 0.28)` recessed well, `1px solid var(--surface-border)`, `4px` radius, `7px 9px` padding, `0.82rem` `--ink-primary` text.
 - **Range Sliders (`.cms-range`):** Full-width native range styled with `accent-color: var(--accent)`, paired with a two-column `.cms-field-label` header displaying the uniform name (`--ink-secondary`) and live `Fragment Mono` value (`--ink-primary`).

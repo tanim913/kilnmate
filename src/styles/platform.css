@@ -2331,6 +2331,603 @@ label.setting-row {
   order: 3;
 }
 
+.podium-trophy {
+  color: var(--accent);
+}
+
+/* tournaments: list rows */
+
+.tourney-row {
+  grid-template-columns: 78px minmax(0, 1fr) auto auto 128px;
+}
+
+.tourney-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tourney-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tourney-lock {
+  display: inline-flex;
+  margin-left: 6px;
+  color: var(--ink-secondary);
+  vertical-align: -1px;
+}
+
+.tourney-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+.tourney-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--surface-border);
+  color: var(--ink-secondary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.tourney-sub .tag {
+  margin-left: 0;
+}
+
+/* tournaments: host form */
+
+.t-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.t-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.t-fieldset > legend {
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.format-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.format-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-well);
+  color: var(--ink-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.format-card:hover {
+  border-color: rgba(203, 214, 230, 0.3);
+  background: var(--surface-hover);
+}
+
+.format-card.is-active {
+  border-color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.format-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.format-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-primary);
+}
+
+.format-card-name {
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+
+.format-card-check {
+  margin-left: auto;
+}
+
+.format-card-line {
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.format-card-best {
+  margin-top: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-primary);
+  opacity: 0.78;
+}
+
+.t-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.t-grow {
+  flex: 1 1 260px;
+}
+
+.t-tc-grid {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+
+.t-num {
+  width: 150px;
+}
+
+.t-datetime {
+  width: auto;
+  max-width: 260px;
+  color-scheme: dark;
+}
+
+.t-hint {
+  margin: 0;
+}
+
+.t-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 4px;
+}
+
+.t-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border);
+}
+
+.t-details > summary {
+  cursor: pointer;
+}
+
+.t-details[open] > summary {
+  margin-bottom: 14px;
+}
+
+.t-textarea {
+  font-size: 0.84rem;
+}
+
+.t-submit {
+  position: sticky;
+  bottom: -30px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -30px -30px;
+  padding: 16px 30px 22px;
+  border-top: 1px solid var(--surface-border);
+  background: linear-gradient(var(--surface-drawer), var(--surface-drawer)), var(--surface-elevated);
+}
+
+.t-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.t-summary b {
+  color: var(--ink-primary);
+  font-size: 0.95rem;
+}
+
+/* tournaments: one event */
+
+.t-description {
+  margin: 0;
+  max-width: 62ch;
+  white-space: pre-line;
+  line-height: 1.55;
+}
+
+.t-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.t-callout p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.t-share-row {
+  display: flex;
+  gap: 8px;
+}
+
+.t-share-row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.t-announcement {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+  background: rgba(240, 156, 56, 0.08);
+  color: var(--ink-primary);
+}
+
+.t-announcement p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.t-announcement svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+.t-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.t-status {
+  display: grid;
+  grid-template-columns: auto;
+  align-content: center;
+  gap: 2px;
+  min-width: 200px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-well);
+}
+
+.t-status.is-live {
+  border-color: var(--accent-line);
+}
+
+.t-status-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.t-status.is-live .t-status-label {
+  color: var(--accent);
+}
+
+.t-status-big {
+  font-size: 2.1rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+.t-status-of {
+  font-size: 1.1rem;
+  color: var(--ink-secondary);
+}
+
+.t-status-sub {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.t-progress {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.t-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.t-pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.t-pips > span {
+  flex: 1;
+  max-width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.t-pips > .is-done {
+  background: var(--ink-secondary);
+}
+
+.t-pips > .is-now {
+  background: var(--accent);
+}
+
+.t-actions {
+  flex: 1 1 240px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.t-actions .btn-tall {
+  min-width: 180px;
+}
+
+.host-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--surface-border);
+}
+
+.host-tools .section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.host-tools p {
+  margin: 0;
+}
+
+.announce-form {
+  display: flex;
+  gap: 8px;
+}
+
+.announce-form .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.t-my-result {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.pairing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 4px 16px;
+}
+
+.pairing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  font-size: 0.86rem;
+}
+
+.pairing-row:hover {
+  background: var(--surface-hover);
+}
+
+.pairing-row.is-me {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.pairing-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pairing-side.is-b {
+  justify-content: flex-end;
+}
+
+.pairing-side .mini-piece {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.pairing-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--ink-secondary);
+}
+
+.pairing-score.is-live {
+  color: var(--accent);
+}
+
+.result-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.result-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  font-family: "Fragment Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #0d1016;
+}
+
+.result-chip.c-b {
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.result-chip.is-win {
+  background: var(--win);
+}
+
+.result-chip.is-loss {
+  background: var(--loss);
+}
+
+.result-chip.is-draw {
+  background: var(--draw);
+}
+
+.result-chip.is-live {
+  background: transparent;
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+}
+
+.result-chip:hover {
+  filter: brightness(1.15);
+}
+
+.t-rating {
+  font-size: 0.74rem;
+}
+
+.standings-table td {
+  vertical-align: middle;
+}
+
+.t-rules {
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.55;
+}
+
+@media (max-width: 920px) {
+  .format-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .format-card-line {
+    display: none;
+  }
+
+  .format-card.is-active .format-card-line {
+    display: block;
+  }
+
+  .t-summary b {
+    display: none;
+  }
+
+  .t-submit {
+    bottom: -22px;
+    margin: 0 -16px -22px;
+    padding: 14px 16px 18px;
+  }
+
+  .tourney-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .tourney-row .tourney-kind {
+    grid-column: 1 / -1;
+  }
+
+  .tourney-row .tourney-count {
+    display: none;
+  }
+
+  .t-status {
+    flex: 1 1 100%;
+  }
+
+  .t-actions .btn-tall {
+    flex: 1 1 auto;
+  }
+
+  .pairing-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ------------------------------------------------------------------ chat, offers */
 
 .chat {

@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Bot, Swords, Users, Puzzle, GraduationCap, Trophy, ChevronRight, Link2, Play as PlayIcon } from 'lucide';
+import { Bot, Swords, Users, Puzzle, GraduationCap, Trophy, ChevronRight, Link2, Play as PlayIcon, Crown } from 'lucide';
 import { Icon } from '../ui/Icon';
 import { TC_PRESETS, parseTcId, categoryOf, tcLabel } from '../../shared/timeControl';
 import { lobbyRated, lobbyTc } from '../app/lobbyState';
@@ -271,7 +271,13 @@ export function HomeView(): JSX.Element {
               <a class="action-row" href={href('/tournaments')}>
                 <Icon node={Trophy} />
                 <span class="action-label">Tournaments</span>
-                <span class="action-meta">arena · swiss</span>
+                <span class="action-meta">join one</span>
+                <Icon node={ChevronRight} size={15} class="chev" />
+              </a>
+              <a class="action-row" href={href('/tournaments/new')}>
+                <Icon node={Crown} />
+                <span class="action-label">Host a tournament</span>
+                <span class="action-meta">free</span>
                 <Icon node={ChevronRight} size={15} class="chev" />
               </a>
               <a class="action-row" href={href('/leaderboard')}>
