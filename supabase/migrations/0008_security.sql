@@ -52,6 +52,8 @@ declare
   r record;
 begin
   if method is null or method in ('GET', 'HEAD', 'OPTIONS') then return; end if;
+  -- Read-only RPCs (STABLE functions) run in read-only transactions: nothing to write, nothing to count.
+  if current_setting('transaction_read_only', true) = 'on' then return; end if;
   -- The server's own key (edge functions, cron) is never limited.
   if claims ->> 'role' = 'service_role' then return; end if;
 

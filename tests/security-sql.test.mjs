@@ -37,6 +37,12 @@ describe('API rate limiter and data caps (SQL)', () => {
     // A refused call does not count toward the window (it rolls back), and the table holds one row per window.
     const rows = (await db.query(`select count(*)::int n from private.rate_hits where who = $1`, [UID])).rows[0].n;
     ok(rows === 3, `one row per window and action, got ${rows}`);
+    // Read-only RPCs (STABLE functions) run in a read-only transaction even over POST: they must pass, uncounted.
+    await req({ path: '/rpc/list_tournaments', uid: UID }).then(() => null);
+    await db.query(`begin transaction read only`);
+    const ro = await db.query(`select private.check_request()`).then(() => null, (x) => x.message);
+    await db.query(`rollback`);
+    ok(ro === null, `read-only transaction passes (got ${ro})`);
     // Without request settings (cron, SQL editor) nothing happens.
     await db.query(`select set_config('request.method', '', false)`);
     ok((await db.query(`select private.check_request()`).then(() => null, (x) => x)) === null, 'no request context passes');
