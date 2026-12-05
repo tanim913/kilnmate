@@ -4,12 +4,14 @@ import {
   ChessMatchEngine,
   hasMatingMaterial,
   parseUci,
+  type BoardPiece,
   type ChessSnapshot,
   type GameResult,
   type MoveRecord,
 } from '../chess/engine';
 import type { BoardArrow } from '../webgl/ArrowLayer';
 import type { ChessScene } from '../webgl/ChessScene';
+import { MAX_PREMOVES, applyPremoves, premoveCastling, premoveTargets, type Premove } from '../chess/premove';
 import { settings } from '../app/settings';
 import { haptic, playSound } from '../audio/sound';
 
@@ -77,7 +79,8 @@ export class GameController {
   readonly selected = signal<Square | null>(null);
   readonly pendingPromotion = signal<{ from: Square; to: Square } | null>(null);
   readonly pendingConfirm = signal<{ from: Square; to: Square; promotion?: PieceSymbol } | null>(null);
-  readonly premove = signal<{ from: Square; to: Square; promotion?: PieceSymbol } | null>(null);
+  /** Queued premoves, played one per opponent move, in order. */
+  readonly premoves = signal<Premove[]>([]);
   readonly result = signal<GameResult | null>(null);
   readonly players = signal<{ w: PlayerInfo; b: PlayerInfo }>({ w: { name: 'White' }, b: { name: 'Black' } });
   /** Which side the local user plays (null = both / spectator). */
@@ -99,6 +102,13 @@ export class GameController {
     void this.version.value;
     const v = this.viewPly.value;
     return v === null ? this.engine.getSnapshot() : this.engine.snapshotAt(v);
+  });
+
+  /** The live board with the queued premoves already played: what the user sees and moves from. */
+  readonly premoveBoard = computed<BoardPiece[]>(() => {
+    const pieces = this.liveSnapshot.value.pieces;
+    const queue = this.premoves.value;
+    return queue.length ? applyPremoves(pieces, queue) : pieces;
   });
 
   readonly isLive = computed(() => this.viewPly.value === null || this.viewPly.value >= this.liveSnapshot.value.ply);
@@ -146,7 +156,7 @@ export class GameController {
       this.selected.value = null;
       this.pendingPromotion.value = null;
       this.pendingConfirm.value = null;
-      this.premove.value = null;
+      this.premoves.value = [];
       this.result.value = null;
       this.arrows.value = [];
       this.marks.value = [];
@@ -210,23 +220,25 @@ export class GameController {
     const live = this.isLive.value;
     let legalTargets: Square[] = [];
     let captureTargets: Square[] = [];
+    const queued = this.premoves.value;
+    const board = this.premoveBoard.value;
     if (sel) {
       const liveSnap = this.liveSnapshot.value;
-      const piece = liveSnap.pieces.find((p) => p.square === sel);
-      if (piece && piece.color === liveSnap.turn && live) {
+      const piece = board.find((p) => p.square === sel);
+      if (piece && piece.color === liveSnap.turn && live && !queued.length) {
         for (const m of this.engine.getLegalMovesFrom(sel)) {
           if (m.captured) captureTargets.push(m.to);
           else legalTargets.push(m.to);
         }
       } else if (piece) {
         // Premove targets (no capture distinction).
-        legalTargets = this.engine.premoveTargets(sel);
+        legalTargets = this.premoveTargetsFrom(sel);
         captureTargets = [];
       }
     }
     // Lessons and puzzles start from composed positions: only show pieces captured on the board.
     const k = this.kind.value;
-    const sceneSnap =
+    let sceneSnap =
       k === 'lesson' || k === 'puzzle'
         ? {
             ...snap,
@@ -234,11 +246,13 @@ export class GameController {
             capturedByBlack: snap.history.filter((h) => h.color === 'b' && h.captured).map((h) => h.captured!),
           }
         : snap;
+    // Queued premoves show on the board as if already played (chess.com style).
+    if (live && queued.length) sceneSnap = { ...sceneSnap, pieces: board };
     scene.syncBoard(sceneSnap, {
       selected: live ? sel : null,
       legalTargets: live ? legalTargets : [],
       captureTargets: live ? captureTargets : [],
-      premove: this.premove.value,
+      premoves: queued,
       arrows: this.arrows.value,
       marks: this.marks.value,
     });
@@ -251,6 +265,19 @@ export class GameController {
     if (!this.isLive.value && !this.driver.allowNavigation) return false;
     return this.driver.canMove(color);
   }
+
+  private premoveTargetsFrom(square: Square): Square[] {
+    const board = this.premoveBoard.value;
+    const castling = this.liveSnapshot.value.fen.split(' ')[2] ?? '';
+    return premoveTargets(board, square, premoveCastling(castling, board, this.premoves.value));
+  }
+
+  /** Drops every queued premove (empty-square click, right click, Escape). */
+  cancelPremoves = (): void => {
+    if (!this.premoves.value.length) return;
+    this.premoves.value = [];
+    playSound('premove');
+  };
 
   private canUserPremove(color: Color): boolean {
     if (this.result.value || !this.driver?.canPremove || !settings.value.premoves) return false;
@@ -270,7 +297,7 @@ export class GameController {
   }
 
   onDragStart = (sq: Square): boolean => {
-    const piece = this.liveSnapshot.value.pieces.find((p) => p.square === sq);
+    const piece = this.premoveBoard.value.find((p) => p.square === sq);
     if (!piece) return false;
     this.selected.value = sq;
     return true;
@@ -283,7 +310,7 @@ export class GameController {
   onSquareClick = (square: Square): void => {
     if (this.pendingPromotion.value) return;
     // In analysis-like modes, clicking while viewing history branches from there.
-    const snap = this.isLive.value ? this.liveSnapshot.value : this.snapshot.value;
+    const pieces = this.isLive.value ? this.premoveBoard.value : this.snapshot.value.pieces;
     const sel = this.selected.value;
     if (sel) {
       if (sel === square) {
@@ -292,23 +319,19 @@ export class GameController {
       }
       if (this.tryUserMove(sel, square)) return;
     }
-    const piece = snap.pieces.find((p) => p.square === square);
-    if (piece && (this.canDragPiece(square, piece.color) || (this.premove.value && piece.color === this.userColor.value))) {
+    const piece = pieces.find((p) => p.square === square);
+    if (piece && this.canDragPiece(square, piece.color)) {
       this.selected.value = square;
-      if (this.premove.value && piece.color !== snap.turn) this.premove.value = null;
     } else {
       this.selected.value = null;
-      if (this.premove.value) {
-        this.premove.value = null;
-        playSound('premove');
-      }
+      this.cancelPremoves();
     }
   };
 
   /** Validates and performs (or queues) a user move. Returns true if accepted. */
   tryUserMove(from: Square, to: Square, promotion?: PieceSymbol): boolean {
     const live = this.liveSnapshot.value;
-    const piece = (this.isLive.value ? live : this.snapshot.value).pieces.find((p) => p.square === from);
+    const piece = (this.isLive.value ? this.premoveBoard.value : this.snapshot.value.pieces).find((p) => p.square === from);
     if (!piece) return false;
 
     // Branching from a past position (analysis): truncate first.
@@ -324,8 +347,9 @@ export class GameController {
     const turn = this.engine.turn;
     if (piece.color !== turn) {
       if (!this.canUserPremove(piece.color)) return false;
-      if (!this.engine.premoveTargets(from).includes(to)) return false;
-      this.premove.value = { from, to, promotion: settings.value.autoQueen ? 'q' : promotion };
+      if (this.premoves.value.length >= MAX_PREMOVES) return false;
+      if (!this.premoveTargetsFrom(from).includes(to)) return false;
+      this.premoves.value = [...this.premoves.value, { from, to, promotion: settings.value.autoQueen ? 'q' : promotion }];
       this.selected.value = null;
       playSound('premove');
       return true;
@@ -430,15 +454,24 @@ export class GameController {
   }
 
   private tryPremove(): void {
-    const pm = this.premove.value;
+    if (!this.premoves.value.length || this.result.value) return;
+    // After the caller has finished (a bot driver clears its "thinking" flag right after applyUci).
+    queueMicrotask(() => this.playNextPremove());
+  }
+
+  /** Plays the first queued premove if it is now legal; an illegal one cancels the whole queue. */
+  private playNextPremove(): void {
+    const [pm, ...rest] = this.premoves.value;
     if (!pm || this.result.value) return;
-    this.premove.value = null;
-    if (this.engine.isLegal(pm.from, pm.to) && this.driver?.canMove(this.engine.turn)) {
-      queueMicrotask(() => {
-        if (this.engine.needsPromotion(pm.from, pm.to)) this.commitUserMove(pm.from, pm.to, pm.promotion ?? 'q');
-        else this.commitUserMove(pm.from, pm.to);
-      });
+    const turn = this.engine.turn;
+    if (turn !== this.userColor.value || !this.driver?.canMove(turn)) return;
+    if (!this.engine.isLegal(pm.from, pm.to)) {
+      this.cancelPremoves();
+      return;
     }
+    this.premoves.value = rest;
+    const promotion = this.engine.needsPromotion(pm.from, pm.to) ? (pm.promotion ?? 'q') : undefined;
+    if (!this.commitUserMove(pm.from, pm.to, promotion)) this.premoves.value = [];
   }
 
   private moveFeedback(rec: MoveRecord): void {
@@ -454,7 +487,7 @@ export class GameController {
     if (this.result.value) return;
     batch(() => {
       this.result.value = result;
-      this.premove.value = null;
+      this.premoves.value = [];
       this.selected.value = null;
       const c = this.clock.value;
       if (c.enabled && c.running) {
@@ -477,7 +510,7 @@ export class GameController {
     batch(() => {
       this.result.value = null;
       this.selected.value = null;
-      this.premove.value = null;
+      this.premoves.value = [];
       this.viewPly.value = null;
       this.version.value++;
     });

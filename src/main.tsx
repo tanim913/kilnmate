@@ -36,6 +36,7 @@ async function boot(): Promise<void> {
       canDragPiece: (sq, color) => game.canDragPiece(sq, color),
       onPieceDragStart: (sq) => game.onDragStart(sq),
       onPieceDropMove: (from, to) => game.onDrop(from, to),
+      onRightClick: () => game.cancelPremoves(),
       onAnnotate: (arrows, marks) => {
         void arrows;
         void marks;

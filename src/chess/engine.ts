@@ -271,37 +271,6 @@ export class ChessMatchEngine {
     return this.chess.moves({ verbose: true });
   }
 
-  /**
-   * Squares a piece of `color` could reach if it were that side's turn — used for premove targets.
-   * Falls back to every square when flipping the side to move yields an invalid position.
-   */
-  premoveTargets(square: Square): Square[] {
-    const piece = this.chess.get(square);
-    if (!piece) return [];
-    const parts = this.chess.fen().split(' ');
-    parts[1] = piece.color;
-    parts[3] = '-';
-    try {
-      const probe = new Chess(parts.join(' '), { skipValidation: true } as never);
-      const targets = probe.moves({ square, verbose: true }).map((m) => m.to);
-      // Pawns may premove-capture diagonally onto pieces that will be there later.
-      if (piece.type === 'p') {
-        const { file, rank } = squareToCoords(square);
-        const dir = piece.color === 'w' ? 1 : -1;
-        for (const df of [-1, 1]) {
-          const f = file + df;
-          const r = rank + dir;
-          if (f >= 0 && f < 8 && r >= 0 && r < 8) targets.push(coordsToSquare(f, r));
-        }
-      }
-      return Array.from(new Set(targets));
-    } catch {
-      const all: Square[] = [];
-      for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) all.push(coordsToSquare(f, r));
-      return all.filter((s) => s !== square);
-    }
-  }
-
   needsPromotion(from: Square, to: Square): boolean {
     const moves = this.chess.moves({ square: from, verbose: true });
     return moves.some((m) => m.to === to && Boolean(m.promotion));

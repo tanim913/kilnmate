@@ -277,7 +277,10 @@ export function useBoardKeys(enabled = true): void {
       else if (e.key === 'ArrowUp' || e.key === 'Home') game.navigate('start');
       else if (e.key === 'ArrowDown' || e.key === 'End') game.navigate('end');
       else if (e.key === 'f' || e.key === 'F') game.flip();
-      else if (e.key === 'Escape') game.selected.value = null;
+      else if (e.key === 'Escape') {
+        game.selected.value = null;
+        game.cancelPremoves();
+      }
       else return;
       e.preventDefault();
     };

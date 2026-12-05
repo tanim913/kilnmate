@@ -50,7 +50,8 @@ export interface BoardDecor {
   selected: Square | null;
   legalTargets: Square[];
   captureTargets: Square[];
-  premove?: { from: Square; to: Square } | null;
+  /** Queued premoves; their squares get the premove wash. */
+  premoves?: readonly { from: Square; to: Square }[];
   /** Externally supplied arrows (engine best move, hints, lessons). User arrows are managed here. */
   arrows?: BoardArrow[];
   /** Extra marked squares (lesson goals, hints). */
@@ -103,6 +104,8 @@ export interface ChessSceneCallbacks {
   onPieceDropMove?: (from: Square, to: Square) => boolean;
   /** Fired when the user's right-click arrows/marks change. */
   onAnnotate?: (arrows: BoardArrow[], marks: Square[]) => void;
+  /** Right click: cancels queued premoves, as on chess.com. */
+  onRightClick?: () => void;
 }
 
 function makeBlobTexture(): THREE.Texture {
@@ -680,6 +683,7 @@ export class ChessScene {
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
     if (e.pointerType === 'mouse' && e.button === 2) {
       this.rightDragFrom = this.pickTileOnly(e);
+      this.callbacks.onRightClick?.();
       return;
     }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1245,6 +1249,11 @@ export class ChessScene {
     const d = this.decor;
     const legal = new Set(d.legalTargets);
     const cap = new Set(d.captureTargets);
+    const pre = new Set<Square>();
+    for (const p of d.premoves ?? []) {
+      pre.add(p.from);
+      pre.add(p.to);
+    }
     for (let rank = 0; rank < 8; rank++) {
       for (let file = 0; file < 8; file++) {
         const idx = rank * 8 + file;
@@ -1256,7 +1265,7 @@ export class ChessScene {
         this.targetA[o + 3] = this.lastMove && (this.lastMove.from === sq || this.lastMove.to === sq) ? 1 : 0;
         this.targetB[o] = this.checkedKingSquare === sq ? 1 : 0;
         this.targetB[o + 1] = this.hoveredSquare === sq ? 1 : 0;
-        this.targetB[o + 2] = d.premove && (d.premove.from === sq || d.premove.to === sq) ? 1 : 0;
+        this.targetB[o + 2] = pre.has(sq) ? 1 : 0;
         this.targetB[o + 3] = this.userMarks.has(sq) || this.externalMarks.has(sq) ? 1 : 0;
       }
     }

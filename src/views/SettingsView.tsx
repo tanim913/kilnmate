@@ -149,7 +149,7 @@ export function SettingsView(): JSX.Element {
 
       <section class="ledger-section">
         <h2 class="section-label">Play</h2>
-        <Toggle k="premoves" label="Premoves" hint="Queue a move while your opponent thinks." />
+        <Toggle k="premoves" label="Premoves" hint="Queue moves while your opponent thinks, several in a row. Right click or Esc cancels them." />
         <Toggle k="autoQueen" label="Always promote to a queen" />
         <Toggle k="confirmMoves" label="Confirm moves in online games" hint="Each move waits for a tick before it is sent." />
       </section>
