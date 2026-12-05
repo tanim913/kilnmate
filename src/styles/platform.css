@@ -2607,8 +2607,8 @@ label.setting-row {
   gap: 10px;
   padding: 11px 14px;
   border-radius: var(--radius-sm);
-  border-left: 3px solid var(--accent);
-  background: rgba(240, 156, 56, 0.08);
+  border: 1px solid var(--accent-line);
+  background: rgba(240, 156, 56, 0.06);
   color: var(--ink-primary);
 }
 
