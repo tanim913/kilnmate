@@ -25,7 +25,7 @@ function measureNarrow(fixedBottom: number | undefined, hasPanel: boolean): { to
   if (fixedBottom !== undefined) return { top: Math.round(top), bottom: fixedBottom };
   if (!hasPanel) return { top: Math.round(top), bottom: 0 };
   let floor = visible;
-  const dock = document.querySelector<HTMLElement>('.dock');
+  const dock = document.querySelector<HTMLElement>('.dock:not(.is-full)');
   if (dock) floor = Math.min(floor, layoutTop(dock));
   const bottomCard = document.querySelector<HTMLElement>('.player-card.is-bottom');
   if (bottomCard) floor = Math.min(floor, layoutTop(bottomCard) - 4);

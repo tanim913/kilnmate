@@ -53,6 +53,10 @@ export const stageInsets = signal({ left: 0, right: 0, top: 0, bottom: 0 });
 
 /** Whether the current view covers most of the stage (scene renders at reduced rate). */
 export const stageBackground = signal(false);
+/** A long engine job (game review) runs: draw the stage at the background rate so the engine gets the CPU. */
+export const stageBusy = signal(false);
+/** A full-screen sheet covers the stage on phones: stop drawing it. */
+export const stagePaused = signal(false);
 
 /** Wire store → scene once the scene exists. */
 export function bindSceneEffects(scene: ChessScene): void {
@@ -101,7 +105,7 @@ export function bindSceneEffects(scene: ChessScene): void {
     scene.setStageInsets(stageInsets.value);
   });
   effect(() => {
-    scene.setRenderMode(stageBackground.value ? 'background' : 'full');
+    scene.setRenderMode(stagePaused.value ? 'paused' : stageBackground.value || stageBusy.value ? 'background' : 'full');
   });
 }
 

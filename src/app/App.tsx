@@ -7,7 +7,7 @@ import { effect } from '@preact/signals';
 import { settings, updateSettings } from './settings';
 import { Icon } from '../ui/Icon';
 import { Toasts, PerfOverlay, Avatar } from '../ui/hud';
-import { profile, ratingFor, session, signInWithGoogle, signOut } from '../net/auth';
+import { isAdmin, profile, ratingFor, session, signInWithGoogle, signOut } from '../net/auth';
 import { onlineAvailable } from '../net/supabase';
 import { game } from '../game/GameController';
 import { CmsStudio } from '../ui/CmsStudio';
@@ -208,9 +208,12 @@ function ThemeRail(): JSX.Element {
         <a class="util-btn icon-btn" href={href('/settings')} aria-label="Settings" title="Settings">
           <Icon node={SettingsIcon} />
         </a>
-        <button type="button" class="cms-trigger-btn" aria-expanded={cmsOpen.value} onClick={() => (cmsOpen.value = !cmsOpen.value)}>
-          CMS Studio
-        </button>
+        {/* Content editor (themes, shaders, piece notes, lessons): for admins, not players. */}
+        {(isAdmin.value || import.meta.env.DEV) && (
+          <button type="button" class="cms-trigger-btn" aria-expanded={cmsOpen.value} onClick={() => (cmsOpen.value = !cmsOpen.value)}>
+            CMS Studio
+          </button>
+        )}
       </div>
     </footer>
   );
@@ -346,7 +349,7 @@ export function App(): JSX.Element {
       <TopChrome />
       <CurrentView />
       <ThemeRail />
-      {cmsOpen.value && <CmsStudio />}
+      {cmsOpen.value && (isAdmin.value || import.meta.env.DEV) && <CmsStudio />}
       <OnboardingDialog />
       <Toasts />
       <PerfOverlay />

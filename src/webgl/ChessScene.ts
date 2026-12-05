@@ -26,7 +26,7 @@ export interface CameraPose {
   fov: number;
 }
 export type QualityTier = 'auto' | 'high' | 'medium' | 'low';
-export type RenderMode = 'full' | 'background';
+export type RenderMode = 'full' | 'background' | 'paused';
 
 interface PieceVisual {
   mesh: THREE.Mesh;
@@ -1218,7 +1218,7 @@ export class ChessScene {
     }
   }
 
-  /** 'background' renders at ~20 fps while a full-screen ledger page covers the stage. */
+  /** 'background' renders at ~20 fps while a full-screen ledger page covers the stage or the engine is busy; 'paused' stops drawing. */
   setRenderMode(mode: RenderMode): void {
     this.renderMode = mode;
   }
@@ -1520,6 +1520,8 @@ export class ChessScene {
 
     this.timer.update();
     const dt = Math.min(this.timer.getDelta(), 0.05);
+    // Paused: a full-screen sheet covers the stage, so the last frame stays and the CPU goes to the engine.
+    if (this.renderMode === 'paused') return;
     if (this.renderMode === 'background') {
       this.frameSkip = (this.frameSkip + 1) % 3;
       if (this.frameSkip !== 0) return;

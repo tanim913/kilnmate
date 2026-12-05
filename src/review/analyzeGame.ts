@@ -40,6 +40,8 @@ export interface GameReview {
 
 export interface AnalyzeOptions {
   depth?: number;
+  /** Per-position node budget: quiet positions stop at `depth`, sharp ones at this cap. */
+  nodes?: number;
   onProgress?: (done: number, total: number, partial?: PlyEval) => void;
   signal?: { cancelled: boolean };
 }
@@ -55,12 +57,12 @@ function terminalEval(chess: Chess): PlyEval | null {
   return null;
 }
 
-export async function evaluatePosition(fen: string, depth: number): Promise<PlyEval> {
+export async function evaluatePosition(fen: string, depth: number, nodes?: number): Promise<PlyEval> {
   const chess = new Chess(fen);
   const term = terminalEval(chess);
   if (term) return term;
   const engine = getAnalysisEngine();
-  const res = await engine.search(fen, { depth, multipv: 2 });
+  const res = await engine.search(fen, { depth, nodes, multipv: 2 });
   const stm = chess.turn();
   const l0 = res.lines[0];
   const l1 = res.lines[1];
@@ -93,7 +95,7 @@ export async function analyzeGame(startFen: string, uciMoves: string[], opts: An
   const evals: PlyEval[] = [];
   for (let i = 0; i < fens.length; i++) {
     if (opts.signal?.cancelled) throw new Error('cancelled');
-    const ev = await evaluatePosition(fens[i], depth);
+    const ev = await evaluatePosition(fens[i], depth, opts.nodes);
     evals.push(ev);
     opts.onProgress?.(i + 1, fens.length, ev);
   }

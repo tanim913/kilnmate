@@ -1493,6 +1493,90 @@ textarea.text-input {
   width: 2.5em;
 }
 
+.class-table td:last-child {
+  text-align: right;
+  width: 2.5em;
+}
+
+/* Each class jumps to its next move: the label for either side, a count for that side. */
+button.class-cell {
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.class-cell:hover,
+.class-count:not(.is-zero):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.class-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--ink-primary);
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.class-count.is-zero {
+  border-color: transparent;
+  background: none;
+  color: var(--ink-secondary);
+  opacity: 0.55;
+  cursor: default;
+}
+
+span.class-cell {
+  padding: 3px 6px;
+}
+
+.class-table tr.is-empty .class-cell {
+  opacity: 0.5;
+}
+
+button.class-cell:focus-visible,
+.class-count:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Review dock: the tab row also holds the phone sheet's expand / show-board toggle. */
+.dock-tabs-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.dock-tabs-row .dock-tabs {
+  flex: 1;
+  align-self: stretch;
+  border-bottom: none;
+}
+
+.sheet-toggle {
+  flex: none;
+  width: 40px;
+  height: 36px;
+  margin: 0 4px;
+}
+
 /* ------------------------------------------------------------------ puzzles, lessons */
 
 .puzzle-head {
@@ -2838,6 +2922,21 @@ label.setting-row {
     bottom: calc(var(--sheet-h) + 56px);
   }
 
+  /* Review report over the whole stage below the header; the toggle drops it back to a sheet. */
+  .dock.review-dock.is-full {
+    top: var(--chrome-h);
+    height: auto;
+    z-index: 12;
+  }
+
+  .stage-root:has(.review-dock.is-full) :is(.player-card, .camera-cluster, .eval-bar-slot) {
+    visibility: hidden;
+  }
+
+  .review-dock.is-full .eval-graph {
+    height: 110px;
+  }
+
   .toast-stack {
     right: 8px;
     left: 8px;
@@ -3078,7 +3177,7 @@ html[data-world="clean"] {
 }
 
 @media (max-width: 920px) {
-  html[data-world="clean"] .dock-body .btn-primary.btn-tall {
+  html[data-world="clean"] .dock-body:not(.lobby-dock .dock-body) .btn-primary.btn-tall {
     box-shadow: 0 0 0 8px #1c1e22, 0 18px 0 8px #1c1e22;
   }
 }
