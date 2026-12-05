@@ -17,6 +17,7 @@ import {
 } from './shaders/ceramicPiece.glsl';
 import { MOTES_FRAGMENT, MOTES_VERTEX } from './shaders/atmosphericMotes.glsl';
 import { ArrowLayer, type BoardArrow } from './ArrowLayer';
+import { MoveBadgeLayer, type MoveBadge } from './MoveBadgeLayer';
 
 export type CameraViewPreset = 'player' | 'studio' | 'top' | 'low' | 'flat' | 'black';
 /** A free camera view, stored from White's side so it can be mirrored when the board flips. */
@@ -183,6 +184,8 @@ export class ChessScene {
   private dying: DyingPiece[] = [];
 
   private readonly arrows: ArrowLayer;
+  private readonly moveBadge = new MoveBadgeLayer();
+  private readonly badgeAnchor = new THREE.Vector3();
   private externalArrows: BoardArrow[] = [];
   private userArrows: BoardArrow[] = [];
   private userMarks = new Set<Square>();
@@ -489,6 +492,7 @@ export class ChessScene {
 
     this.arrows = new ArrowLayer(BOARD_TOP_Y + 0.012);
     this.scene.add(this.arrows.group);
+    this.scene.add(this.moveBadge.group);
 
     // Pieces
     this.geometries = createPieceGeometries(cfg.lathe);
@@ -1143,6 +1147,21 @@ export class ChessScene {
     this.interactive = on;
   }
 
+  /** Game review: the move-class coin above the piece that just moved (null hides it). */
+  setMoveBadge(badge: MoveBadge | null): void {
+    this.moveBadge.set(badge);
+  }
+
+  /** World position just above the head of the piece on `square`, or null if the square is empty. */
+  private pieceHead(square: Square): THREE.Vector3 | null {
+    const v = this.pieceVisuals.find((p) => p.square === square);
+    if (!v) return null;
+    const geo = v.mesh.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const top = (geo.boundingBox?.max.y ?? 0.9) * v.mesh.scale.y;
+    return this.badgeAnchor.copy(v.mesh.position).setY(v.mesh.position.y + top);
+  }
+
   setExternalArrows(arrows: BoardArrow[], marks: Square[] = []): void {
     this.externalArrows = arrows;
     this.externalMarks = new Set(marks);
@@ -1564,6 +1583,8 @@ export class ChessScene {
     this.updateTiles(dt);
     const piecesActive = this.updatePieces(dt, elapsed);
     if (piecesActive) this.shadowFrames = Math.max(this.shadowFrames, 1);
+    const badgeSq = this.moveBadge.square;
+    this.moveBadge.update(dt, elapsed, this.camera, badgeSq ? this.pieceHead(badgeSq) : null);
 
     // View offset glides when docks open/close.
     if (Math.abs(this.viewOffsetTarget - this.viewOffsetX) > 0.5 || Math.abs(this.viewOffsetYTarget - this.viewOffsetY) > 0.5) {
@@ -1604,6 +1625,7 @@ export class ChessScene {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
+    this.moveBadge.dispose();
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     dom.removeEventListener('pointermove', this.handlePointerMove);

@@ -13,8 +13,13 @@ describe('API rate limiter and data caps (SQL)', () => {
       await db.query(`select set_config('request.method', $1, false), set_config('request.path', $2, false),
         set_config('request.jwt.claims', $3, false), set_config('request.headers', $4, false)`,
       [method, path, JSON.stringify(claims), JSON.stringify(ip ? { 'x-forwarded-for': `${ip}, 10.0.0.1` } : {})]);
-      try { await db.query(`select private.check_request()`); return null; } catch (e) { return e; }
+      // A savepoint per call: a refused call rolls back like a real request, and the open
+      // transaction keeps now() fixed, so a burst never straddles the turn of a minute.
+      await db.query(`savepoint req`);
+      try { await db.query(`select private.check_request()`); await db.query(`release savepoint req`); return null; }
+      catch (e) { await db.query(`rollback to savepoint req`); return e; }
     };
+    await db.query(`begin`);
     const burst = async (n, args) => { let first = -1; for (let i = 0; i < n; i++) { const e = await req(args); if (e && first < 0) first = i; } return first; };
 
     // Tight limit: 10 tournaments an hour, the 11th is refused with a 429 message.
@@ -39,6 +44,7 @@ describe('API rate limiter and data caps (SQL)', () => {
     ok(rows === 3, `one row per window and action, got ${rows}`);
     // Read-only RPCs (STABLE functions) run in a read-only transaction even over POST: they must pass, uncounted.
     await req({ path: '/rpc/list_tournaments', uid: UID }).then(() => null);
+    await db.query(`commit`);
     await db.query(`begin transaction read only`);
     const ro = await db.query(`select private.check_request()`).then(() => null, (x) => x.message);
     await db.query(`rollback`);

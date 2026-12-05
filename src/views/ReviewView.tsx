@@ -19,7 +19,7 @@ import {
   PromotionDialog,
   useBoardKeys,
 } from "../ui/hud";
-import { ClassBadge, MoveList } from "../ui/MoveList";
+import { ClassBadge, MoveList, classIcon } from "../ui/MoveList";
 import { useStage, DOCK_WIDTH } from "./useStage";
 import { game, type GameDriver, type PlayerInfo } from "../game/GameController";
 import {
@@ -450,6 +450,27 @@ export function ReviewView({
     game.arrows.value = arrows;
     game.marks.value = [];
   }, [move?.ply, review, retry]);
+
+  // The 3D coin over the moved piece: its class mark, as on chess.com's board badges.
+  useEffect(() => {
+    if (retry || !move) {
+      game.moveBadge.value = null;
+      return;
+    }
+    const meta = MOVE_CLASS_META[move.cls];
+    game.moveBadge.value = {
+      square: move.uci.slice(2, 4) as never,
+      color: meta.color,
+      symbol: meta.symbol,
+      icon: classIcon(move.cls) ?? undefined,
+    };
+  }, [move?.ply, review, retry]);
+  useEffect(
+    () => () => {
+      game.moveBadge.value = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     railContent.value = move ? (

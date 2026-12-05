@@ -5,10 +5,15 @@ import { Icon } from './Icon';
 import { game } from '../game/GameController';
 import { MOVE_CLASS_META, type MoveClass } from '../review/classify';
 
+/** The drawn icon for a move class, or null when its mark is notation text ("!!", "?"). */
+export function classIcon(cls: MoveClass) {
+  return cls === 'best' ? Star : cls === 'excellent' || cls === 'good' ? Check : cls === 'book' ? BookOpen : cls === 'forced' ? ArrowRight : null;
+}
+
 /** Move-class badge: notation marks are text (they ARE chess notation); the rest are drawn icons. */
 export function ClassBadge({ cls, size = 18 }: { cls: MoveClass; size?: number }): JSX.Element {
   const meta = MOVE_CLASS_META[cls];
-  const iconNode = cls === 'best' ? Star : cls === 'excellent' || cls === 'good' ? Check : cls === 'book' ? BookOpen : cls === 'forced' ? ArrowRight : null;
+  const iconNode = classIcon(cls);
   return (
     <span class="class-badge" style={{ background: meta.color, width: `${size}px`, height: `${size}px` }} title={meta.label} aria-label={meta.label}>
       {iconNode ? <Icon node={iconNode} size={Math.round(size * 0.62)} stroke={2.6} /> : <span class="class-mark">{meta.symbol}</span>}

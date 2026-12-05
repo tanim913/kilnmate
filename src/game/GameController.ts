@@ -10,6 +10,7 @@ import {
   type MoveRecord,
 } from '../chess/engine';
 import type { BoardArrow } from '../webgl/ArrowLayer';
+import type { MoveBadge } from '../webgl/MoveBadgeLayer';
 import type { ChessScene } from '../webgl/ChessScene';
 import { MAX_PREMOVES, applyPremoves, premoveCastling, premoveTargets, type Premove } from '../chess/premove';
 import { settings } from '../app/settings';
@@ -90,6 +91,8 @@ export class GameController {
   readonly now = signal(performance.now());
   readonly arrows = signal<BoardArrow[]>([]);
   readonly marks = signal<Square[]>([]);
+  /** Game review: the move-class coin floating above the piece that just moved. */
+  readonly moveBadge = signal<MoveBadge | null>(null);
   readonly title = signal('');
   readonly lastEvent = signal<{ ply: number; rec: MoveRecord } | null>(null);
 
@@ -160,6 +163,7 @@ export class GameController {
       this.result.value = null;
       this.arrows.value = [];
       this.marks.value = [];
+      this.moveBadge.value = null;
       this.players.value = opts.players ?? { w: { name: 'White' }, b: { name: 'Black' } };
       this.userColor.value = opts.userColor === undefined ? null : opts.userColor;
       this.title.value = opts.title ?? '';
@@ -256,6 +260,7 @@ export class GameController {
       arrows: this.arrows.value,
       marks: this.marks.value,
     });
+    scene.setMoveBadge(this.moveBadge.value);
   }
 
   // ------------------------------------------------------------------ interaction
