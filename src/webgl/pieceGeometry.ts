@@ -269,66 +269,112 @@ function buildBishopGeometry(): THREE.BufferGeometry {
   return carveMitreSlit(body.lathe(BISHOP_SEGMENTS), { y: 0.93, minY: 0.84, maxY: 1.2, halfWidth: 0.017, depth: 0.78 });
 }
 
+/**
+ * How wide the horse is at a point of its side profile (x toward the tail, -x toward the muzzle),
+ * as a share of its full width. A real knight is not a slab: the face narrows toward the muzzle,
+ * the ear is thin, and the chest swells where it meets the pedestal.
+ */
+function knightWidth(x: number, y: number): number {
+  const s = THREE.MathUtils.smoothstep;
+  let w = 1;
+  w *= 1 - 0.42 * s(-x, 0.0, 0.31) * s(y, 0.6, 0.74); // face tapers to the muzzle
+  w *= 1 - 0.5 * s(y, 1.0, 1.13); // thin ear
+  w *= 1 - 0.12 * s(y, 0.82, 1.0) * s(x, -0.05, 0.12); // the crest of the neck under the mane
+  w *= 1 + 0.14 * (1 - s(y, 0.24, 0.46)); // full chest into the pedestal
+  return w;
+}
+
+/** Pulls an extruded profile (centred on z = 0, not yet turned) into the knight's taper. */
+function taperKnight(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) * knightWidth(pos.getX(i), pos.getY(i)));
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** A pair of features (eyes, nostrils, cheeks) set into both sides of the tapered head. */
+function knightPair(make: () => THREE.BufferGeometry, x: number, y: number, halfWidth: number, inset: number): THREE.BufferGeometry[] {
+  const z = halfWidth * knightWidth(x, y) - inset;
+  return [1, -1].map((side) => {
+    const g = make();
+    g.translate(x, y, z * side);
+    return g;
+  });
+}
+
 function buildKnightGeometry(): THREE.BufferGeometry {
   const pedestal = new Profile().foot(0.34, 0.25).to(0.255, 0.24).arc(0.245, 0.24, 0.012, 0, 90, 3).to(0, 0.252);
 
-  // Sculpted horse-head profile (muzzle toward -X before rotation): arched neck, crest,
-  // pricked ear, dished forehead, rounded muzzle, defined jaw and throat line.
+  // Staunton horse in side profile (muzzle toward -X before turning): arched neck and crest,
+  // a pricked ear, the forehead running down a long nose to a rounded muzzle, a clean jaw line
+  // with the throat cut in behind it, and the chest swelling forward into the pedestal.
   const shape = new THREE.Shape();
-  shape.moveTo(0.2, 0.22);
-  shape.bezierCurveTo(0.25, 0.38, 0.23, 0.52, 0.18, 0.64);
-  shape.bezierCurveTo(0.15, 0.78, 0.13, 0.93, 0.07, 1.03);
-  shape.lineTo(0.1, 1.18); // ear tip
-  shape.lineTo(0.01, 1.08);
-  shape.bezierCurveTo(-0.05, 1.07, -0.12, 1.01, -0.17, 0.93);
-  shape.bezierCurveTo(-0.22, 0.87, -0.27, 0.81, -0.28, 0.74);
-  shape.bezierCurveTo(-0.28, 0.69, -0.25, 0.66, -0.2, 0.66);
-  shape.bezierCurveTo(-0.15, 0.66, -0.1, 0.66, -0.06, 0.7);
-  shape.bezierCurveTo(-0.05, 0.6, -0.13, 0.52, -0.15, 0.42);
-  shape.bezierCurveTo(-0.18, 0.32, -0.2, 0.27, -0.2, 0.22);
+  shape.moveTo(0.21, 0.22);
+  shape.bezierCurveTo(0.26, 0.4, 0.25, 0.58, 0.2, 0.72); // back of the neck
+  shape.bezierCurveTo(0.17, 0.84, 0.14, 0.96, 0.09, 1.05); // crest to the poll
+  shape.lineTo(0.11, 1.2); // ear tip
+  shape.bezierCurveTo(0.07, 1.17, 0.03, 1.12, 0.0, 1.1); // front of the ear
+  shape.bezierCurveTo(-0.08, 1.07, -0.15, 1.0, -0.2, 0.93); // forehead
+  shape.bezierCurveTo(-0.25, 0.87, -0.3, 0.8, -0.32, 0.74); // nose
+  shape.bezierCurveTo(-0.335, 0.7, -0.31, 0.665, -0.27, 0.66); // muzzle and chin
+  shape.bezierCurveTo(-0.2, 0.655, -0.08, 0.65, -0.03, 0.665); // under the jaw
+  shape.bezierCurveTo(0.03, 0.68, 0.03, 0.6, -0.04, 0.55); // round of the jaw into the throat
+  shape.bezierCurveTo(-0.12, 0.5, -0.17, 0.42, -0.17, 0.34); // chest
+  shape.bezierCurveTo(-0.17, 0.28, -0.2, 0.25, -0.2, 0.22);
   shape.closePath();
 
-  const depth = 0.22;
+  // A thin core with deep, rounded bevels: the sides are pillowed, not a flat slab.
+  const core = 0.1;
+  const round = 0.085;
   const head = new THREE.ExtrudeGeometry(shape, {
-    depth,
+    depth: core,
     bevelEnabled: true,
-    bevelThickness: 0.055,
-    bevelSize: 0.045,
-    ...extrudeDetail(28, 6),
+    bevelThickness: round,
+    bevelSize: 0.048,
+    ...extrudeDetail(30, 8),
   });
-  head.translate(0, 0, -depth / 2);
-  head.rotateY(Math.PI * 0.5);
-  head.computeVertexNormals();
+  head.translate(0, 0, -core / 2);
+  taperKnight(head);
+  const half = core / 2 + round;
 
-  // Mane: a narrower ridge following the crest, slightly proud of the head.
+  // Mane: a ridge proud of the crest, following the same taper.
   const mane = new THREE.Shape();
-  mane.moveTo(0.21, 0.4);
-  mane.bezierCurveTo(0.27, 0.56, 0.22, 0.8, 0.12, 1.0);
-  mane.lineTo(0.07, 0.98);
-  mane.bezierCurveTo(0.15, 0.8, 0.18, 0.58, 0.15, 0.42);
+  // Standing proud of the back of the neck, so it reads as a crest in profile.
+  mane.moveTo(0.25, 0.4);
+  mane.bezierCurveTo(0.31, 0.58, 0.27, 0.84, 0.14, 1.06);
+  mane.lineTo(0.09, 1.02);
+  mane.bezierCurveTo(0.2, 0.82, 0.23, 0.6, 0.19, 0.42);
   mane.closePath();
   const maneGeo = new THREE.ExtrudeGeometry(mane, {
-    depth: 0.06,
+    depth: 0.05,
     bevelEnabled: true,
-    bevelThickness: 0.02,
-    bevelSize: 0.02,
-    ...extrudeDetail(18, 3),
+    bevelThickness: 0.03,
+    bevelSize: 0.022,
+    ...extrudeDetail(18, 4),
   });
-  maneGeo.translate(0, 0, -0.03);
-  maneGeo.rotateY(Math.PI * 0.5);
-  maneGeo.computeVertexNormals();
+  maneGeo.translate(0, 0, -0.025);
+  taperKnight(maneGeo);
 
-  // Eyes on both cheeks and nostrils at the muzzle.
-  const eyeL = ball(0.022, 12, 8);
-  eyeL.translate(0.135, 0.93, 0.07);
-  const eyeR = ball(0.022, 12, 8);
-  eyeR.translate(-0.135, 0.93, 0.07);
-  const noseL = ball(0.016, 10, 8);
-  noseL.translate(0.07, 0.72, 0.305);
-  const noseR = ball(0.016, 10, 8);
-  noseR.translate(-0.07, 0.72, 0.305);
-
-  return mergeGeometries([pedestal.lathe(), head, maneGeo, eyeL, eyeR, noseL, noseR]);
+  const parts: THREE.BufferGeometry[] = [
+    head,
+    maneGeo,
+    // A low swell for the jaw muscle, almond eyes under the brow, flared nostrils.
+    ...knightPair(() => {
+      const g = ball(1, 24, 16);
+      g.scale(0.1, 0.075, 0.024);
+      return g;
+    }, -0.03, 0.75, half, 0.016),
+    ...knightPair(() => {
+      const g = ball(1, 14, 10);
+      g.scale(0.03, 0.02, 0.018);
+      return g;
+    }, -0.1, 0.95, half, 0.01),
+    ...knightPair(() => ball(0.018, 12, 8), -0.29, 0.735, half, 0.01),
+  ];
+  const horse = mergeGeometries(parts);
+  horse.rotateY(Math.PI * 0.5);
+  return mergeGeometries([pedestal.lathe(), horse]);
 }
 
 /** Collar shared by queen and king: a bead, a step, and a finer bead. */
@@ -454,30 +500,47 @@ function buildModernBishop(): THREE.BufferGeometry {
 
 function buildModernKnight(): THREE.BufferGeometry {
   const pedestal = modernFoot(new Profile(), 0.33, 0.25).to(0.25, 0.2).to(0, 0.2);
-  // The same horse, cut in broad planes: straight neck, square muzzle, one ear.
+  // The same horse cut in broad planes: straight neck, square muzzle, one ear, chamfered edges.
   const shape = new THREE.Shape();
-  shape.moveTo(0.2, 0.18);
-  shape.lineTo(0.2, 0.6);
-  shape.lineTo(0.08, 1.02);
-  shape.lineTo(0.1, 1.16);
-  shape.lineTo(0.0, 1.07);
-  shape.lineTo(-0.16, 0.95);
-  shape.lineTo(-0.28, 0.76);
-  shape.lineTo(-0.26, 0.66);
-  shape.lineTo(-0.07, 0.68);
-  shape.lineTo(-0.18, 0.4);
+  shape.moveTo(0.21, 0.18);
+  shape.lineTo(0.23, 0.6); // back of the neck
+  shape.lineTo(0.1, 1.04); // crest
+  shape.lineTo(0.12, 1.19); // ear
+  shape.lineTo(0.0, 1.1);
+  shape.lineTo(-0.18, 0.96); // forehead
+  shape.lineTo(-0.32, 0.75); // nose
+  shape.lineTo(-0.3, 0.66); // muzzle
+  shape.lineTo(-0.03, 0.66); // jaw
+  shape.lineTo(0.0, 0.6);
+  shape.lineTo(-0.16, 0.42); // throat to chest
   shape.lineTo(-0.2, 0.18);
   shape.closePath();
-  const depth = 0.2;
-  const head = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 2, curveSegments: 4 });
-  head.translate(0, 0, -depth / 2);
-  head.rotateY(Math.PI * 0.5);
-  head.computeVertexNormals();
-  const eyeL = ball(0.02, 10, 8);
-  eyeL.translate(0.125, 0.9, 0.04);
-  const eyeR = ball(0.02, 10, 8);
-  eyeR.translate(-0.125, 0.9, 0.04);
-  return mergeGeometries([pedestal.lathe(), head, eyeL, eyeR]);
+  const core = 0.15;
+  const chamfer = 0.06;
+  const head = new THREE.ExtrudeGeometry(shape, { depth: core, bevelEnabled: true, bevelThickness: chamfer, bevelSize: 0.035, bevelSegments: 1, curveSegments: 4 });
+  head.translate(0, 0, -core / 2);
+  taperKnight(head);
+  const half = core / 2 + chamfer;
+  // A flat mane fin along the back of the neck.
+  const fin = new THREE.Shape();
+  fin.moveTo(0.22, 0.42);
+  fin.lineTo(0.25, 0.6);
+  fin.lineTo(0.12, 1.0);
+  fin.lineTo(0.08, 0.98);
+  fin.lineTo(0.19, 0.6);
+  fin.lineTo(0.17, 0.42);
+  fin.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 1 });
+  finGeo.translate(0, 0, -0.025);
+  taperKnight(finGeo);
+  const horse = mergeGeometries([
+    head,
+    finGeo,
+    ...knightPair(() => ball(0.022, 8, 6), -0.1, 0.94, half, 0.012),
+    ...knightPair(() => ball(0.017, 8, 6), -0.285, 0.73, half, 0.01),
+  ]);
+  horse.rotateY(Math.PI * 0.5);
+  return mergeGeometries([pedestal.lathe(), horse]);
 }
 
 function buildModernQueen(): THREE.BufferGeometry {
