@@ -30,6 +30,16 @@ export const MOTES_VERTEX = /* glsl */ `
 
     float fadeY = smoothstep(0.2, 1.4, pos.y) * smoothstep(8.4, 5.5, pos.y);
     vAlpha = fadeY * uDensity * (0.35 + 0.45 * sin(t * 2.0 + aPhase));
+
+    // Keep the board clear. Follow the line of sight through the mote down to the board plane:
+    // if it lands on the board (or its trays), the mote would drift across the pieces on screen,
+    // so it fades out there and only the table around the board keeps its rain and embers.
+    vec3 sight = pos - cameraPosition;
+    if (sight.y < -0.001) {
+      vec3 hit = cameraPosition + sight * ((0.14 - cameraPosition.y) / sight.y);
+      float reach = max(abs(hit.x), abs(hit.z));
+      vAlpha *= smoothstep(4.6, 6.6, reach);
+    }
   }
 `;
 

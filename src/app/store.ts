@@ -2,6 +2,11 @@ import { computed, effect, signal } from '@preact/signals';
 import type { CmsBundle, ShaderPresetEntry, ThemeEntry } from '../cms/types';
 import type { ChessScene } from '../webgl/ChessScene';
 import { settings, updateSettings } from './settings';
+import { PIECE_SETS, pieceColors } from './pieceSets';
+
+/** Only these settings repaint or re-sculpt the pieces (computed, so other settings don't). */
+const pieceSetId = computed(() => settings.value.pieceSet);
+const pieceStyle = computed(() => settings.value.pieceStyle);
 
 export const bundle = signal<CmsBundle | null>(null);
 export const sceneRef: { current: ChessScene | null } = { current: null };
@@ -64,7 +69,9 @@ export function bindSceneEffects(scene: ChessScene): void {
   effect(() => {
     const t = effectiveTheme.value;
     if (!t) return;
-    scene.applyTheme(t);
+    const set = PIECE_SETS.find((p) => p.id === pieceSetId.value) ?? null;
+    const glaze = pieceColors(set, t);
+    scene.applyTheme({ ...t, whitePiece: glaze.white, blackPiece: glaze.black });
     const root = document.documentElement;
     root.style.setProperty('--bg-ground', t.tableBase);
     root.style.setProperty('--accent', t.accentColor);
@@ -87,6 +94,9 @@ export function bindSceneEffects(scene: ChessScene): void {
   effect(() => {
     const s = settings.value;
     scene.setQuality(s.quality);
+  });
+  effect(() => {
+    scene.setPieceStyle(pieceStyle.value === 'faceted' || pieceStyle.value === 'modern' ? pieceStyle.value : 'classic');
   });
   effect(() => {
     const s = settings.value;

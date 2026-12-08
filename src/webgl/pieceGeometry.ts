@@ -3,7 +3,40 @@ import type { PieceSymbol } from 'chess.js';
 
 let latheSegments = 32;
 
+/**
+ * Piece sculpts. All keep the Staunton cues that make a piece readable at a glance (pawn ball,
+ * rook battlements, bishop mitre, horse head, queen coronet, king cross).
+ *  - classic: turned porcelain, smooth.
+ *  - faceted: the same silhouettes cut into flat facets, like carved stone.
+ *  - modern: plainer geometric forms with the same cues.
+ */
+export type PieceStyle = 'classic' | 'faceted' | 'modern';
+export const PIECE_STYLES: PieceStyle[] = ['classic', 'faceted', 'modern'];
+let style: PieceStyle = 'classic';
+const FACETS = 12;
+
+/** Extrusion detail: fewer, flatter planes for the faceted sculpt. */
+function extrudeDetail(curveSegments: number, bevelSegments: number): { curveSegments: number; bevelSegments: number } {
+  return style === 'faceted'
+    ? { curveSegments: Math.max(3, Math.round(curveSegments / 4)), bevelSegments: 1 }
+    : { curveSegments, bevelSegments };
+}
+
+function ball(r: number, w: number, h: number): THREE.BufferGeometry {
+  return style === 'faceted' ? new THREE.IcosahedronGeometry(r, 0) : new THREE.SphereGeometry(r, w, h);
+}
+
+/** Face normals instead of smooth ones: each facet catches the light on its own. */
+function flatten(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const flat = g.index ? g.toNonIndexed() : g;
+  flat.deleteAttribute('normal');
+  flat.computeVertexNormals();
+  flat.computeBoundingSphere();
+  return flat;
+}
+
 function createLathe(points: Array<[number, number]>, segments = latheSegments): THREE.BufferGeometry {
+  if (style === 'faceted') segments = segments === BISHOP_SEGMENTS ? FACETS * 2 : FACETS;
   // Consecutive duplicates (where an arc starts on the previous point) would make zero-area faces.
   const vecs: THREE.Vector2[] = [];
   for (const [x, y] of points) {
@@ -128,8 +161,7 @@ function ringBlock(r0: number, r1: number, angle: number, arc: number, y: number
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel * 0.8,
-    bevelSegments: 2,
-    curveSegments: 6,
+    ...extrudeDetail(6, 2),
   });
   // Shape lies in XY and extrudes along +Z: stand it up so it extrudes along +Y.
   geo.rotateX(-Math.PI / 2);
@@ -174,6 +206,50 @@ function buildRookGeometry(): THREE.BufferGeometry {
   return mergeGeometries(parts);
 }
 
+/**
+ * The bishop's mitre cut, as on a turned Staunton bishop: a thin, sharp slit that enters high on
+ * one side of the mitre and runs steeply down to about its middle, where it ends. It keeps a
+ * bishop from reading as a pawn, from the side and from above. Vertices near the slanted cut
+ * plane are pulled toward the axis in a narrow V, and the inside of the V is shaded dark.
+ */
+function carveMitreSlit(geo: THREE.BufferGeometry, o: { y: number; minY: number; maxY: number; halfWidth: number; depth: number }): THREE.BufferGeometry {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const shade = whiteColors(pos.count);
+  // The cut plane leans 50° from horizontal: high on the -X side, falling toward the centre.
+  const tilt = THREE.MathUtils.degToRad(50);
+  const nx = Math.sin(tilt);
+  const ny = Math.cos(tilt);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    if (v.y < o.minY || v.y > o.maxY) continue;
+    const r = Math.hypot(v.x, v.z);
+    if (r < 1e-4) continue;
+    const across = Math.abs(nx * v.x + ny * (v.y - o.y)) / o.halfWidth;
+    if (across >= 1) continue;
+    // Cut on the -X side only, ending a little past the centre line.
+    const reach = THREE.MathUtils.smoothstep(-v.x / r, -0.18, 0.22);
+    if (reach <= 0) continue;
+    const vee = 1 - across; // sharp crease at the plane, opening to the surface
+    const k = vee * reach * o.depth;
+    pos.setXYZ(i, v.x * (1 - k), v.y, v.z * (1 - k));
+    const c = 1 - 0.86 * Math.pow(vee * reach, 0.7);
+    shade.setXYZ(i, c, c, c);
+  }
+  pos.needsUpdate = true;
+  geo.setAttribute('color', shade);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Bishops are turned finer than the other pieces, so the thin slit keeps a clean edge. */
+const BISHOP_SEGMENTS = 96;
+
+/** A plain white vertex-colour attribute (no occlusion). */
+function whiteColors(count: number): THREE.BufferAttribute {
+  return new THREE.BufferAttribute(new Float32Array(count * 3).fill(1), 3);
+}
+
 function buildBishopGeometry(): THREE.BufferGeometry {
   const finial = { y: 1.255, r: 0.045 };
   const body = new Profile()
@@ -186,11 +262,11 @@ function buildBishopGeometry(): THREE.BufferGeometry {
     .to(0.155, 0.752)
     .to(0.1, 0.77)
     // The mitre: a teardrop that swells and narrows to a point.
-    .bez(0.16, 0.8, 0.2, 0.94, 0.135, 1.06, 12)
-    .bez(0.1, 1.12, 0.05, 1.16, 0.035, 1.19, 6)
+    .bez(0.16, 0.8, 0.2, 0.94, 0.135, 1.06, 70)
+    .bez(0.1, 1.12, 0.05, 1.16, 0.035, 1.19, 24)
     .to(0.03, 1.205)
     .arc(0, finial.y, finial.r, -48, 90, 9);
-  return body.lathe();
+  return carveMitreSlit(body.lathe(BISHOP_SEGMENTS), { y: 0.93, minY: 0.84, maxY: 1.2, halfWidth: 0.017, depth: 0.78 });
 }
 
 function buildKnightGeometry(): THREE.BufferGeometry {
@@ -218,8 +294,7 @@ function buildKnightGeometry(): THREE.BufferGeometry {
     bevelEnabled: true,
     bevelThickness: 0.055,
     bevelSize: 0.045,
-    bevelSegments: 6,
-    curveSegments: 28,
+    ...extrudeDetail(28, 6),
   });
   head.translate(0, 0, -depth / 2);
   head.rotateY(Math.PI * 0.5);
@@ -237,21 +312,20 @@ function buildKnightGeometry(): THREE.BufferGeometry {
     bevelEnabled: true,
     bevelThickness: 0.02,
     bevelSize: 0.02,
-    bevelSegments: 3,
-    curveSegments: 18,
+    ...extrudeDetail(18, 3),
   });
   maneGeo.translate(0, 0, -0.03);
   maneGeo.rotateY(Math.PI * 0.5);
   maneGeo.computeVertexNormals();
 
   // Eyes on both cheeks and nostrils at the muzzle.
-  const eyeL = new THREE.SphereGeometry(0.022, 12, 8);
+  const eyeL = ball(0.022, 12, 8);
   eyeL.translate(0.135, 0.93, 0.07);
-  const eyeR = new THREE.SphereGeometry(0.022, 12, 8);
+  const eyeR = ball(0.022, 12, 8);
   eyeR.translate(-0.135, 0.93, 0.07);
-  const noseL = new THREE.SphereGeometry(0.016, 10, 8);
+  const noseL = ball(0.016, 10, 8);
   noseL.translate(0.07, 0.72, 0.305);
-  const noseR = new THREE.SphereGeometry(0.016, 10, 8);
+  const noseR = ball(0.016, 10, 8);
   noseR.translate(-0.07, 0.72, 0.305);
 
   return mergeGeometries([pedestal.lathe(), head, maneGeo, eyeL, eyeR, noseL, noseR]);
@@ -279,7 +353,7 @@ function buildQueenGeometry(): THREE.BufferGeometry {
   const n = 9;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    const pearl = new THREE.SphereGeometry(0.036, 14, 10);
+    const pearl = ball(0.036, 14, 10);
     pearl.translate(Math.cos(a) * 0.212, 1.262, Math.sin(a) * 0.212);
     parts.push(pearl);
   }
@@ -319,7 +393,7 @@ function buildKingGeometry(): THREE.BufferGeometry {
     bevelEnabled: true,
     bevelThickness: 0.014,
     bevelSize: 0.012,
-    bevelSegments: 3,
+    bevelSegments: extrudeDetail(12, 3).bevelSegments,
   });
   cross.translate(0, 1.42, -thickness / 2);
   cross.computeVertexNormals();
@@ -329,14 +403,144 @@ function buildKingGeometry(): THREE.BufferGeometry {
 
 export type PieceGeometryMap = Record<PieceSymbol, THREE.BufferGeometry>;
 
-export function createPieceGeometries(segments = 32): PieceGeometryMap {
+// ------------------------------------------------------------------ modern sculpt
+
+/** A plain disc foot with softened edges. Ends at (stem radius, 0.11). */
+function modernFoot(p: Profile, R: number, stem: number): Profile {
+  return p
+    .to(R - 0.02, 0)
+    .arc(R - 0.02, 0.02, 0.02, -90, 0, 4)
+    .to(R, 0.07)
+    .arc(R - 0.025, 0.07, 0.025, 0, 90, 5)
+    .to(stem + 0.03, 0.095)
+    .to(stem, 0.11);
+}
+
+/** A crisp ring: a step out to `r` and back in to `inner`, `h` tall. */
+function band(p: Profile, y: number, r: number, inner: number, h = 0.03): Profile {
+  return p.to(r, y).to(r, y + h).to(inner, y + h + 0.012);
+}
+
+function buildModernPawn(): THREE.BufferGeometry {
+  const head = { y: 0.69, r: 0.135 };
+  const start = -50;
+  const p = modernFoot(new Profile(), 0.29, 0.15).to(0.095, 0.5);
+  band(p, 0.5, 0.15, 0.09, 0.025)
+    .to(Math.cos(THREE.MathUtils.degToRad(start)) * head.r, head.y + Math.sin(THREE.MathUtils.degToRad(start)) * head.r)
+    .arc(0, head.y, head.r, start, 90, 14);
+  return p.lathe();
+}
+
+function buildModernRook(): THREE.BufferGeometry {
+  const body = modernFoot(new Profile(), 0.33, 0.24).to(0.215, 0.78).to(0.27, 0.8).to(0.27, 0.93).to(0.17, 0.93).to(0.17, 0.88).to(0, 0.88);
+  const parts: THREE.BufferGeometry[] = [body.lathe()];
+  const n = 4;
+  for (let i = 0; i < n; i++) {
+    parts.push(ringBlock(0.175, 0.27, (i / n) * Math.PI * 2 + Math.PI / n, ((Math.PI * 2) / n) * 0.62, 0.925, 0.12, 0.01));
+  }
+  return mergeGeometries(parts);
+}
+
+function buildModernBishop(): THREE.BufferGeometry {
+  const finial = { y: 1.2, r: 0.045 };
+  const p = modernFoot(new Profile(), 0.31, 0.2).to(0.09, 0.66);
+  band(p, 0.66, 0.155, 0.085)
+    // The mitre: a clean teardrop rising to a point.
+    .bez(0.17, 0.78, 0.2, 0.95, 0.12, 1.08, 70)
+    .bez(0.08, 1.12, 0.045, 1.14, 0.03, 1.155, 24)
+    .arc(0, finial.y, finial.r, -48, 90, 9);
+  return carveMitreSlit(p.lathe(BISHOP_SEGMENTS), { y: 0.9, minY: 0.8, maxY: 1.16, halfWidth: 0.018, depth: 0.78 });
+}
+
+function buildModernKnight(): THREE.BufferGeometry {
+  const pedestal = modernFoot(new Profile(), 0.33, 0.25).to(0.25, 0.2).to(0, 0.2);
+  // The same horse, cut in broad planes: straight neck, square muzzle, one ear.
+  const shape = new THREE.Shape();
+  shape.moveTo(0.2, 0.18);
+  shape.lineTo(0.2, 0.6);
+  shape.lineTo(0.08, 1.02);
+  shape.lineTo(0.1, 1.16);
+  shape.lineTo(0.0, 1.07);
+  shape.lineTo(-0.16, 0.95);
+  shape.lineTo(-0.28, 0.76);
+  shape.lineTo(-0.26, 0.66);
+  shape.lineTo(-0.07, 0.68);
+  shape.lineTo(-0.18, 0.4);
+  shape.lineTo(-0.2, 0.18);
+  shape.closePath();
+  const depth = 0.2;
+  const head = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 2, curveSegments: 4 });
+  head.translate(0, 0, -depth / 2);
+  head.rotateY(Math.PI * 0.5);
+  head.computeVertexNormals();
+  const eyeL = ball(0.02, 10, 8);
+  eyeL.translate(0.125, 0.9, 0.04);
+  const eyeR = ball(0.02, 10, 8);
+  eyeR.translate(-0.125, 0.9, 0.04);
+  return mergeGeometries([pedestal.lathe(), head, eyeL, eyeR]);
+}
+
+function buildModernQueen(): THREE.BufferGeometry {
+  const p = modernFoot(new Profile(), 0.34, 0.22).to(0.11, 0.86);
+  band(p, 0.86, 0.19, 0.12)
+    .to(0.225, 1.19)
+    .to(0.225, 1.215)
+    .to(0.12, 1.25)
+    .to(0.04, 1.3)
+    .arc(0, 1.345, 0.055, -55, 90, 8);
+  const parts: THREE.BufferGeometry[] = [p.lathe()];
+  // Coronet: points standing round the rim.
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const tip = new THREE.ConeGeometry(0.032, 0.1, style === 'faceted' ? 4 : 10);
+    tip.translate(Math.cos(a) * 0.205, 1.26, Math.sin(a) * 0.205);
+    parts.push(tip);
+  }
+  return mergeGeometries(parts);
+}
+
+function buildModernKing(): THREE.BufferGeometry {
+  const p = modernFoot(new Profile(), 0.36, 0.24).to(0.12, 0.93);
+  band(p, 0.93, 0.2, 0.13)
+    .to(0.225, 1.26)
+    .to(0.225, 1.29)
+    .to(0.05, 1.34)
+    .to(0, 1.34);
+  // A plain cross of square bars.
+  const vert = new THREE.BoxGeometry(0.07, 0.25, 0.06);
+  vert.translate(0, 1.33 + 0.125, 0);
+  const arm = new THREE.BoxGeometry(0.2, 0.065, 0.06);
+  arm.translate(0, 1.47, 0);
+  return mergeGeometries([p.lathe(), vert, arm]);
+}
+
+export function createPieceGeometries(segments = 32, pieceStyle: PieceStyle = 'classic'): PieceGeometryMap {
   latheSegments = segments;
-  return {
-    p: buildPawnGeometry(),
-    r: buildRookGeometry(),
-    n: buildKnightGeometry(),
-    b: buildBishopGeometry(),
-    q: buildQueenGeometry(),
-    k: buildKingGeometry(),
-  };
+  style = pieceStyle;
+  const map: PieceGeometryMap =
+    pieceStyle === 'modern'
+      ? {
+          p: buildModernPawn(),
+          r: buildModernRook(),
+          n: buildModernKnight(),
+          b: buildModernBishop(),
+          q: buildModernQueen(),
+          k: buildModernKing(),
+        }
+      : {
+          p: buildPawnGeometry(),
+          r: buildRookGeometry(),
+          n: buildKnightGeometry(),
+          b: buildBishopGeometry(),
+          q: buildQueenGeometry(),
+          k: buildKingGeometry(),
+        };
+  for (const k of Object.keys(map) as PieceSymbol[]) {
+    // The piece glaze reads vertex colours (carved occlusion), so every sculpt needs them.
+    if (!map[k].attributes.color) map[k].setAttribute('color', whiteColors(map[k].attributes.position.count));
+    if (pieceStyle === 'faceted') map[k] = flatten(map[k]);
+  }
+  style = 'classic';
+  return map;
 }

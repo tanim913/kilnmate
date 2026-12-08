@@ -6,6 +6,46 @@ import { useStage, LEDGER_WIDTH } from './useStage';
 import { playSound } from '../audio/sound';
 import { deleteAccount, profile, session, signOut } from '../net/auth';
 import { href, navigate } from '../app/router';
+import { PIECE_SETS, PIECE_STYLE_NAMES, pieceColors } from '../app/pieceSets';
+import { PIECE_STYLES } from '../webgl/pieceGeometry';
+import { PieceSwatch } from '../ui/PieceSwatch';
+
+/** Piece sculpt and glaze. The swatches show the colours as they will sit on the current board. */
+function PiecesSection(): JSX.Element | null {
+  const t = effectiveTheme.value;
+  if (!t) return null;
+  const active = settings.value.pieceSet;
+  const options = [{ id: 'atmosphere', name: 'Atmosphere', set: null }, ...PIECE_SETS.map((p) => ({ id: p.id, name: p.name, set: p }))];
+  return (
+    <section class="ledger-section">
+      <h2 class="section-label">Pieces</h2>
+      <Choice
+        k="pieceStyle"
+        label="Shape"
+        hint={PIECE_STYLE_NAMES[settings.value.pieceStyle]?.hint}
+        options={PIECE_STYLES.map((st) => [st, PIECE_STYLE_NAMES[st].name])}
+      />
+      <div class="setting-row setting-row-stack">
+        <span class="setting-text">
+          <span class="setting-label">Glaze</span>
+          <span class="setting-hint">On light boards a glaze is lifted or deepened so the pieces never blend into the squares.</span>
+        </span>
+        <div class="piece-set-grid" role="radiogroup" aria-label="Piece glaze">
+          {options.map((o) => {
+            const c = pieceColors(o.set, t);
+            const on = active === o.id || (o.id === 'atmosphere' && !PIECE_SETS.some((p) => p.id === active));
+            return (
+              <button key={o.id} type="button" role="radio" aria-checked={on} class={`piece-set-card${on ? ' is-active' : ''}`} onClick={() => updateSettings({ pieceSet: o.id })}>
+                <PieceSwatch white={c.white} black={c.black} light={t.lightSquare} dark={t.darkSquare} />
+                <span class="piece-set-name">{o.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Toggle({ k, label, hint }: { k: keyof Settings; label: string; hint?: string }): JSX.Element {
   const v = settings.value[k] as boolean;
@@ -116,6 +156,8 @@ export function SettingsView(): JSX.Element {
           </select>
         </div>
       </section>
+
+      <PiecesSection />
 
       <section class="ledger-section">
         <h2 class="section-label">Board</h2>

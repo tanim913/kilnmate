@@ -1,10 +1,14 @@
 import { effect, signal } from '@preact/signals';
 import type { CameraPose, QualityTier } from '../webgl/ChessScene';
+import type { PieceStyle } from '../webgl/pieceGeometry';
 
 export interface Settings {
   themeId: string;
   shaderId: string;
   quality: QualityTier;
+  /** Piece glaze pair: 'atmosphere' or a PIECE_SETS id. */
+  pieceSet: string;
+  pieceStyle: PieceStyle;
   sound: boolean;
   volume: number;
   showLegal: boolean;
@@ -30,6 +34,8 @@ export const DEFAULT_SETTINGS: Settings = {
   themeId: 'blue-hour-caustics',
   shaderId: 'rain-caustics',
   quality: 'auto',
+  pieceSet: 'atmosphere',
+  pieceStyle: 'classic',
   sound: true,
   volume: 0.7,
   showLegal: true,

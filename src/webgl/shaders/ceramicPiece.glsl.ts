@@ -128,6 +128,8 @@ export function createCeramicPieceMaterial(
     roughness,
     metalness: isWhite ? 0.06 : 0.14,
     envMapIntensity: isWhite ? 0.42 : 0.7,
+    // Baked occlusion in carved detail (the bishop's mitre cut); 1 everywhere else.
+    vertexColors: true,
   });
   if (dissolve) {
     mat.transparent = false;

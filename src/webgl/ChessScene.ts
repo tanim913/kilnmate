@@ -6,7 +6,7 @@ import type { ChessSnapshot } from '../chess/engine';
 import { squareToCoords, coordsToSquare } from '../chess/engine';
 import { sortCapturedPieces } from '../ui/pieceIcons';
 import type { ShaderPresetEntry, ThemeEntry } from '../cms/types';
-import { createPieceGeometries, type PieceGeometryMap } from './pieceGeometry';
+import { createPieceGeometries, type PieceGeometryMap, type PieceStyle } from './pieceGeometry';
 import { TABLE_CAUSTICS_FRAGMENT, TABLE_CAUSTICS_VERTEX } from './shaders/tableCaustics.glsl';
 import { BOARD_TILE_FRAGMENT, BOARD_TILE_VERTEX } from './shaders/boardTile.glsl';
 import {
@@ -135,7 +135,9 @@ export class ChessScene {
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
 
-  private readonly geometries: PieceGeometryMap;
+  private geometries: PieceGeometryMap;
+  private pieceStyle: PieceStyle = 'classic';
+  private readonly latheSegments: number;
   private readonly pieceUniforms: PieceShaderUniforms;
   private readonly whitePieceMat: THREE.MeshStandardMaterial;
   private readonly blackPieceMat: THREE.MeshStandardMaterial;
@@ -495,6 +497,7 @@ export class ChessScene {
     this.scene.add(this.moveBadge.group);
 
     // Pieces
+    this.latheSegments = cfg.lathe;
     this.geometries = createPieceGeometries(cfg.lathe);
     this.pieceUniforms = {
       uRimColor: { value: new THREE.Color(initialTheme.keyLightColor) },
@@ -1147,6 +1150,23 @@ export class ChessScene {
     this.interactive = on;
   }
 
+  /** Swaps every piece on and off the board to another sculpt (classic, faceted, modern). */
+  setPieceStyle(style: PieceStyle): void {
+    if (style === this.pieceStyle) return;
+    this.pieceStyle = style;
+    const old = this.geometries;
+    this.geometries = createPieceGeometries(this.latheSegments, style);
+    for (const v of this.pieceVisuals) v.mesh.geometry = this.geometries[v.type];
+    for (const m of this.deadPool) {
+      const t = m.userData.pieceType as PieceSymbol | undefined;
+      if (t) m.geometry = this.geometries[t];
+    }
+    // Pieces still burning away keep the old sculpt until they are gone.
+    const dyingGeos = new Set(this.dying.map((d) => d.mesh.geometry));
+    for (const g of Object.values(old)) if (!dyingGeos.has(g)) g.dispose();
+    this.shadowFrames = Math.max(this.shadowFrames, 3);
+  }
+
   /** Game review: the move-class coin above the piece that just moved (null hides it). */
   setMoveBadge(badge: MoveBadge | null): void {
     this.moveBadge.set(badge);
@@ -1433,6 +1453,7 @@ export class ChessScene {
         used++;
         mesh.visible = true;
         mesh.geometry = this.geometries[type];
+        mesh.userData.pieceType = type;
         mesh.material = capturedColor === 'w' ? this.whitePieceMat : this.blackPieceMat;
         mesh.rotation.y = type === 'n' ? (sideSign < 0 ? Math.PI * 0.5 : -Math.PI * 0.5) : 0;
         mesh.position.set(sideSign * (5.15 + col * 0.62), -0.03, (row - 3.5) * 0.86 * (sideSign < 0 ? -1 : 1));

@@ -6,6 +6,8 @@ import { bundle, cmsOpen, effectiveTheme, themeOverride, stageBackground, railCo
 import { effect } from '@preact/signals';
 import { settings, updateSettings } from './settings';
 import { Icon } from '../ui/Icon';
+import { PieceSwatch } from '../ui/PieceSwatch';
+import { PIECE_SETS, pieceColors } from './pieceSets';
 import { Toasts, PerfOverlay, Avatar } from '../ui/hud';
 import { isAdmin, profile, ratingFor, session, signInWithGoogle, signOut } from '../net/auth';
 import { onlineAvailable } from '../net/supabase';
@@ -136,6 +138,31 @@ function AtmosphereMenu(): JSX.Element {
               {t.id === active?.id && <Icon node={Check} size={15} />}
             </button>
           ))}
+          {active && (
+            <>
+              <span class="menu-label">Pieces</span>
+              <div class="atmo-pieces" role="group" aria-label="Piece glaze">
+                {[{ id: 'atmosphere', name: 'Atmosphere', set: null }, ...PIECE_SETS.map((p) => ({ id: p.id, name: p.name, set: p }))].map((o) => {
+                  const c = pieceColors(o.set, active);
+                  const on = settings.value.pieceSet === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={on}
+                      aria-label={`${o.name} pieces`}
+                      title={o.name}
+                      class={on ? 'is-active' : ''}
+                      onClick={() => updateSettings({ pieceSet: o.id })}
+                    >
+                      <PieceSwatch white={c.white} black={c.black} light={active.lightSquare} dark={active.darkSquare} size="sm" />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
           <span class="menu-divider" aria-hidden="true" />
           <a role="menuitem" href={href('/settings')} onClick={() => setOpen(false)}>
             <Icon node={SettingsIcon} size={15} /> Settings

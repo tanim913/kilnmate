@@ -163,10 +163,12 @@ A nocturnal cobalt-obsidian palette anchored by restrained warm amber signals, p
 - **Silver Ivory** (`silver-ivory`): Primary UI text, display title, algebraic notation, and active CMS titles.
 - **Slate Mist** (`slate-mist`): Muted cool slate for inactive buttons, form labels, API status lines, and piece lore descriptions.
 - **Light & Dark Slate Tiles** (`light-slate-tile`, `dark-slate-tile`): Brushed wet-slate checkerboard surfaces shaded procedurally with mitered bevel seams in `BOARD_TILE_FRAGMENT`.
+- **Piece glazes** (`src/app/pieceSets.ts`, Settings → Pieces, and the atmosphere menu): `Atmosphere` (each world's own pair), `Porcelain & Basalt`, `Ivory & Walnut`, `Celadon & Iron`, `Bone & Oxblood`, `Amber & Smoke`. Pale glazes stay at or below `#c2ccd8` luminance. `pieceColors` lifts a pale glaze (or deepens it) until it stands 1.6:1 clear of the light squares, and deepens a dark glaze against a light-ish dark square, so every pair reads on every board; the swatches show the adjusted colours.
+- **Piece sculpts** (`src/webgl/pieceGeometry.ts`): `Classic` turned Staunton, `Faceted` (the same profiles cut in 12 flat facets), and `Modern` (plain forms). Every sculpt keeps the identifying cues: pawn ball, rook battlements, horse head, queen coronet, king cross, and the bishop's mitre cut, a thin slit entering high on one side and running steeply to the middle, shaded dark through vertex colours so the bishop never reads as a pawn, even from above.
 - **Porcelain Ivory & Basalt Charcoal** (`porcelain-ivory`, `basalt-charcoal`): Default Blue-Hour piece finishes enhanced with dark or light Voronoi glaze veining and Fresnel rim highlights. Porcelain is a cool, slightly greyed ivory rather than paper white, so the key light can still model it.
 
 ### Clean Studio
-- **Clean Studio** (`clean-studio`, `shaderMode: clean`): the plain board for players who want readability over atmosphere: off-white `#ebe9e4` and charcoal `#4b4f57` squares, porcelain `#f2f1ed` and near-black `#17191d` pieces, a neutral `#2a2d32` table with a soft pool of light, neutral graphite panels (`html[data-world="clean"]`), no grain, rain, embers or crackle, and even white light. White pieces get a dark silhouette contour (`uInkEdge`) so they keep their outline on pale squares.
+- **Clean Studio** (`clean-studio`, `shaderMode: clean`): the plain board for players who want readability over atmosphere: warm stone `#b9b09d` and charcoal `#454950` squares (stone, not paper white, so white pieces stand clear of their squares instead of glaring with them), porcelain `#f2f1ed` and near-black `#17191d` pieces, a neutral `#2a2d32` table with a soft pool of light, neutral graphite panels (`html[data-world="clean"]`), no grain, rain, embers or crackle, and even white light. White pieces get a dark silhouette contour (`uInkEdge`) so they keep their outline on pale squares.
 
 ### Named Rules
 - **Porcelain Glaze** (`porcelain-glaze`, `--porcelain`): The fill of the one primary action per panel (Play, Start game, Next puzzle). It is the white pieces' glaze carried into the interface, so the strongest button belongs to the same material as the board instead of competing with it.
@@ -225,6 +227,8 @@ Depth in the 2D HUD relies on **tonal surface stepping paired with `1px` mist ha
 - **Modal Elevation** (`box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65)`): Grounds the `Promote Pawn` dialog over its `rgba(7, 11, 20, 0.65)` backdrop scrim.
 
 ### Named Rules
+**The Clear Board Rule.** Rain mist and kiln embers (`atmosphericMotes`) belong to the table, never the board: a mote whose line of sight from the camera lands on the board or its trays fades out, so nothing drifts across the pieces in any view.
+
 **The Readable Glaze Rule.** White pieces are never lit flat. On pale glaze, fill light (sky hemisphere, back fill, rim) falls to about a third on the side facing away from the key light, and the foot darkens toward the board (`uFormStrength = 1`), so every silhouette reads in every atmosphere. Pale piece colours stay at or below `#c2ccd8`; brighter bases push the lit side into the tone curve's shoulder and erase the shape.
 
 **The No-Glassmorphism Rule.** HUD rails and drawers use high-alpha tinted slate (`rgba(11, 17, 32, 0.86)` and `rgba(12, 18, 34, 0.96)`) and `1px` `rgba(203, 214, 230, 0.16)` borders instead of `backdrop-filter: blur()`, preserving crisp WebGL shader caustics and zero compositing haze.
