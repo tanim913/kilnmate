@@ -14,21 +14,21 @@
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
-    "@rive-app/canvas": "^2.57.0",
+    "@rive-app/canvas": "^2.58.0",
     "@supabase/supabase-js": "^2.120.0",
     "@types/three": "^0.187.0",
     "chess.js": "^1.4.0",
     "lottie-web": "^5.13.0",
-    "lucide": "^1.86.0",
-    "preact": "^11.2.0",
+    "lucide": "^1.89.0",
+    "preact": "^11.3.0",
     "stockfish": "^19.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite": "^0.6.3",
     "@preact/preset-vite": "^2.10.6",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
